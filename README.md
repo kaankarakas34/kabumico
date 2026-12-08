@@ -25,7 +25,8 @@ Panel: http://localhost:3000/panel. İlk giriş: `SUPER_ADMIN_EMAILS` içindeki 
 `SUPER_ADMIN_PASSWORD`. Diğer kişilerin şifresini süper admin "Şirket ve kullanıcılar" sayfasından verir;
 herkes kendi şifresini "Şifrem" sayfasından değiştirir.
 Ekipten biri `/kayit` sayfasından hesap isteği gönderebilir; süper admin onaylayana kadar giriş yapamaz.
-E-posta doğrulaması yoktur, onaylamadan önce isteği kişinin gönderdiğinden emin olun.
+Google ile de istek gönderilebilir (adres doğrulanmış olur). E-posta ile gelen isteklerde doğrulama yoktur,
+onaylamadan önce isteği kişinin gönderdiğinden emin olun. Onay ve şirket erişimi "Hesaplar" sayfasındadır.
 `npm run seed` komutunu sunucu kapalıyken çalıştırın.
 
 ## Google Takvim'i açmak
@@ -56,10 +57,10 @@ Ekip takvimi (haftalık), panelden elle randevu, geçmiş görüşmeler için ge
    Database ayarlarındaki SSL bölümünden sertifikayı indirin. Uygulama tabloları ilk açılışta kendisi oluşturur
    ve hepsinde RLS'yi açar.
 2. Vercel ortam değişkenleri: `DATABASE_URL`, `DATABASE_CA`, `APP_URL` (https), `SUPER_ADMIN_EMAILS`,
-   uzun ve rastgele bir `SUPER_ADMIN_PASSWORD`, Google değerleri, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`.
-3. GitHub deposunda **Settings > Secrets and variables > Actions**: `APP_URL` ve `CRON_SECRET` (Vercel'dekiyle aynı).
-   [Zamanlayıcı](.github/workflows/cron.yml) 5 dakikada bir `/api/cron` adresini çağırır; GitHub gecikebilir ve
-   60 gün hareketsiz kalan depoda zamanlayıcıyı durdurur.
+   uzun ve rastgele bir `SUPER_ADMIN_PASSWORD`, Google değerleri, `TOKEN_ENCRYPTION_KEY`.
+3. Ek ayar gerekmez: [zamanlayıcı](.github/workflows/cron.yml) 5 dakikada bir `/api/cron` adresini GitHub'ın
+   imzalı kimlik belgesiyle çağırır. Alan adı `https://kabumi.co` değilse depo değişkeni `APP_URL` ekleyin.
+   GitHub gecikebilir ve 60 gün hareketsiz kalan depoda zamanlayıcıyı durdurur.
 
 Sürekli açık bir sunucuda 3. adıma gerek yoktur; işler sunucu içinde çalışır.
 

@@ -184,6 +184,9 @@ CREATE TABLE IF NOT EXISTS signup_requests (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 
+-- Google'dan gelen isteklerde e-posta doğrulanmıştır ve şifre yoktur.
+ALTER TABLE signup_requests ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false;
+
 -- Supabase tabloları genel anahtarla dışarı açabilir. RLS açık ve kural yok: yalnızca uygulamanın
 -- kendi bağlantısı (tablo sahibi) okuyup yazar. Yeni tablo eklenirse buraya da yazılmalı.
 ALTER TABLE companies ENABLE ROW LEVEL SECURITY;

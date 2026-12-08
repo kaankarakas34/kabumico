@@ -4,10 +4,11 @@ import { getDb } from '../../lib/db.ts';
 import { InputError } from '../../lib/admin.ts';
 import { MIN_LENGTH } from '../../lib/password.ts';
 import { requestAccount } from '../../lib/signup.ts';
+import { googleConfigured } from '../../lib/google.ts';
 import { currentUser, rateLimited, withMessage } from '../../lib/server.ts';
 import { Message } from '../../components/Message.tsx';
 import { SubmitButton } from '../../components/client.tsx';
-import { Card, cn, control, Field } from '../../components/ui.tsx';
+import { button, Card, cn, control, Field } from '../../components/ui.tsx';
 import { Logo } from '../../components/Logo.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +38,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em]">Hesap isteği</h1>
         <p className="mt-1.5 mb-8 text-ink-2">Yalnızca ekibimiz içindir. Hesabınız yönetici onayından sonra açılır.</p>
         <Message hata={hata} tamam={tamam} />
+        {!tamam && googleConfigured() && (
+          <>
+            <a className={`${button({ variant: 'outline', size: 'lg' })} w-full`} href="/api/google/start?amac=login">
+              Google ile hesap isteği gönder
+            </a>
+            <p className="my-5 text-center text-sm text-ink-3">veya e-posta ile</p>
+          </>
+        )}
         {!tamam && (
           <form action={signup} className="space-y-5">
             <Field label="Ad soyad">

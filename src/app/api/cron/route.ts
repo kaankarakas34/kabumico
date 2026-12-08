@@ -1,21 +1,26 @@
 // Sürekli açık sunucu olmayan barındırmada (Vercel) arka plan işlerini dışarıdan tetikler.
-// Yalnızca "Authorization: Bearer <CRON_SECRET>" ile çalışır; anahtar ayarlı değilse herkese kapalıdır.
+// Kabul edilenler: bu deponun GitHub zamanlayıcısının imzalı kimlik belgesi, ya da ayarlıysa CRON_SECRET.
 import { timingSafeEqual } from 'node:crypto';
 import { sha256 } from '../../../lib/crypto.ts';
+import { fromThisRepo } from '../../../lib/githubOidc.ts';
+import { appUrl } from '../../../lib/google.ts';
 import { runJobs } from '../../../lib/jobs.ts';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-function allowed(request: Request) {
-  const secret = process.env.CRON_SECRET ?? '';
-  if (secret.length < 16) return false;
+async function allowed(request: Request) {
   const given = request.headers.get('authorization') ?? '';
-  return timingSafeEqual(Buffer.from(sha256(given)), Buffer.from(sha256(`Bearer ${secret}`)));
+  const secret = process.env.CRON_SECRET ?? '';
+  if (secret.length >= 16 && timingSafeEqual(Buffer.from(sha256(given)), Buffer.from(sha256(`Bearer ${secret}`)))) return true;
+  // Depo adı Vercel'in sistem değişkenlerinden gelir; yoksa bu yol kapalıdır.
+  const { VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: slug } = process.env;
+  if (!owner || !slug || !given.startsWith('Bearer ')) return false;
+  return fromThisRepo(given.slice(7), { repository: `${owner}/${slug}`, audience: appUrl() });
 }
 
 export async function GET(request: Request) {
-  if (!allowed(request)) return Response.json({ ok: false }, { status: 401 });
+  if (!(await allowed(request).catch(() => false))) return Response.json({ ok: false }, { status: 401 });
   try {
     return Response.json({ ok: true, ...(await runJobs()) });
   } catch (error) {

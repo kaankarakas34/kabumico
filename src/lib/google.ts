@@ -50,7 +50,7 @@ export async function exchangeCode(code: string) {
   const tokens = await tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUri() });
   // id_token doğrudan Google'dan TLS üzerinden geldiği için imzayı ayrıca doğrulamaya gerek yok (OIDC 3.1.3.7).
   const claims = JSON.parse(Buffer.from(tokens.id_token!.split('.')[1], 'base64url').toString());
-  return { tokens, email: String(claims.email).toLowerCase(), verified: Boolean(claims.email_verified) };
+  return { tokens, email: String(claims.email).toLowerCase(), verified: Boolean(claims.email_verified), name: String(claims.name ?? '') };
 }
 
 async function accessToken(db: Db, userId: number): Promise<string> {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openMemoryDb, type Db } from '../src/lib/db.ts';
 import { createCompany, ensureUser } from '../src/lib/admin.ts';
 import { checkLogin, setPassword } from '../src/lib/password.ts';
-import { approveRequest, pendingRequests, rejectRequest, requestAccount } from '../src/lib/signup.ts';
+import { approveRequest, pendingRequests, rejectRequest, requestAccount, requestWithGoogle, setAccess } from '../src/lib/signup.ts';
 
 let db: Db;
 before(async () => {
@@ -22,7 +22,7 @@ test('istek onaylanana kadar giriş yok; onaylanınca seçilen şirkete üye ola
   assert.equal(await checkLogin(db, 'yeni@example.test', 'yanlis-sifre-123'), null);
 
   const [request] = await pendingRequests(db);
-  const user = await approveRequest(db, request!.id, company.id);
+  const user = await approveRequest(db, request!.id, [company.id]);
   assert.equal((await checkLogin(db, 'yeni@example.test', PASS))?.id, user.id);
   const [membership] = await db.query('SELECT role FROM memberships WHERE user_id = $1', [user.id]);
   assert.equal(membership.role, 'member');
@@ -46,4 +46,21 @@ test('var olan hesap, süper admin adresi ve ikinci istek hiçbir şeyi değişt
   assert.equal(await checkLogin(db, 'iki@example.test', PASS), null);
 
   await assert.rejects(requestAccount(db, 'Kısa', 'kisa@example.test', '123456'), /en az/);
+});
+
+test('Google isteği doğrulanmamış şifreli isteğin yerine geçer; erişim sonradan değiştirilir', async () => {
+  await requestAccount(db, 'Sahte', 'g@example.test', PASS);
+  await requestWithGoogle(db, 'Gerçek Kişi', 'G@example.test');
+  const [request] = await pendingRequests(db);
+  assert.deepEqual([request!.name, request!.verified], ['Gerçek Kişi', true]);
+  assert.equal(await checkLogin(db, 'g@example.test', PASS), null);
+
+  const company = await createCompany(db, 'Erişim Şirketi');
+  const user = await approveRequest(db, request!.id);
+  assert.equal(await checkLogin(db, 'g@example.test', PASS), null);
+  const roles = async () => (await db.query('SELECT role FROM memberships WHERE user_id = $1', [user.id])).map((r) => r.role);
+  await setAccess(db, user.id, [{ companyId: company.id, role: 'admin' }]);
+  assert.deepEqual(await roles(), ['admin']);
+  await setAccess(db, user.id, [{ companyId: company.id, role: 'none' }]);
+  assert.deepEqual(await roles(), []);
 });

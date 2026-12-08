@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getDb } from '../../../../lib/db.ts';
 import { appUrl, CALENDAR_SCOPES, exchangeCode } from '../../../../lib/google.ts';
-import { ensureUser, isSuperAdmin } from '../../../../lib/admin.ts';
+import { ensureUser, InputError, isSuperAdmin } from '../../../../lib/admin.ts';
+import { requestWithGoogle } from '../../../../lib/signup.ts';
 import { encrypt } from '../../../../lib/crypto.ts';
 import { currentUser, startSession, withMessage } from '../../../../lib/server.ts';
 
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   }
 
   const db = await getDb();
-  const { tokens, email, verified } = await exchangeCode(code);
+  const { tokens, email, verified, name } = await exchangeCode(code);
 
   if (state.startsWith('calendar.')) {
     const user = await currentUser();
@@ -42,7 +43,16 @@ export async function GET(request: NextRequest) {
   if (!verified) return go(withMessage('/giris', 'hata', 'Google e-postası doğrulanmamış.'));
   let [user] = await db.query('SELECT * FROM users WHERE email = $1', [email]);
   if (!user && isSuperAdmin({ email })) user = await ensureUser(db, email, email.split('@')[0]);
-  if (!user) return go(withMessage('/giris', 'hata', 'Bu e-posta davetli değil.'));
+  if (!user) {
+    // Tanımayan adres hesap sayılmaz; yönetici onayına düşer.
+    try {
+      await requestWithGoogle(db, name, email);
+    } catch (error) {
+      if (!(error instanceof InputError)) throw error;
+      return go(withMessage('/giris', 'hata', error.message));
+    }
+    return go(withMessage('/kayit', 'tamam', 'İsteğiniz alındı. Yönetici onaylayınca Google ile giriş yapabilirsiniz.'));
+  }
   await startSession(user.id);
   return go('/panel');
 }

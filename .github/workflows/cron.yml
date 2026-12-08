@@ -1,5 +1,6 @@
 # Hatırlatma e-postaları ve Google eşitlemesi için /api/cron adresini çağırır.
-# Depo sırları: APP_URL (https://...) ve CRON_SECRET. Ayarlanmamışsa hiçbir şey yapmaz.
+# Gizli anahtar gerekmez: GitHub bu iş için imzalı bir kimlik belgesi verir, uygulama onu doğrular.
+# Adres değişirse depo değişkeni APP_URL ile verilir (Vercel'deki APP_URL ile aynı olmalı).
 name: cron
 
 on:
@@ -7,7 +8,8 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  id-token: write
 
 concurrency:
   group: cron
@@ -18,12 +20,10 @@ jobs:
     timeout-minutes: 3
     steps:
       - env:
-          APP_URL: ${{ secrets.APP_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://kabumi.co' }}
         run: |
-          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "APP_URL veya CRON_SECRET ayarlı değil, atlandı."
-            exit 0
-          fi
+          token=$(curl --fail --silent --show-error -G --data-urlencode "audience=${APP_URL%/}" \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          echo "::add-mask::$token"
           curl --fail --silent --show-error --max-time 90 \
-            -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron"
+            -H "Authorization: Bearer $token" "${APP_URL%/}/api/cron"

@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, CalendarPlus, CalendarRange, Clock, Contact, Plus } from 'lucide-react';
+import { Building2, CalendarDays, CalendarPlus, CalendarRange, Clock, Contact, Plus, Users } from 'lucide-react';
 import { NavLink } from '../../components/client.tsx';
 import { ProfileMenu } from '../../components/ProfileMenu.tsx';
 import { redirect } from 'next/navigation';
@@ -46,7 +46,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           {companies.map((c) => (
             <NavLink key={c.slug} href={`/panel/sirket/${c.slug}`} icon={<Building2 />}>{c.name}</NavLink>
           ))}
-          {isSuperAdmin(user) && <NavLink href="/panel/sirketler" icon={<Plus />}>Şirket ve kullanıcılar{waiting > 0 ? ` (${waiting})` : ''}</NavLink>}
+          {isSuperAdmin(user) && <NavLink href="/panel/sirketler" icon={<Plus />}>Şirketler</NavLink>}
+          {isSuperAdmin(user) && <NavLink href="/panel/hesaplar" icon={<Users />}>Hesaplar{waiting > 0 ? ` (${waiting})` : ''}</NavLink>}
         </nav>
         <ProfileMenu name={user.name} email={user.email} logout={logout} />
       </aside>
