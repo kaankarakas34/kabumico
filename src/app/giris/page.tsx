@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getDb } from '../../lib/db.ts';
 import { InputError } from '../../lib/admin.ts';
@@ -87,7 +88,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </a>
           )}
           <p className="mt-8 border-t border-line pt-5 text-sm text-ink-3">
-            Şifrenizi unuttuysanız sistem yöneticisinden yenisini isteyin. Hesaplar yalnızca davetle açılır.
+            Hesabınız yok mu? <Link href="/kayit" className="font-semibold text-ink underline">Hesap isteği gönderin</Link>. Şifrenizi unuttuysanız sistem yöneticisinden yenisini isteyin.
           </p>
         </section>
       </div>

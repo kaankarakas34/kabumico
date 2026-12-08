@@ -26,6 +26,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         [user.id],
       );
 
+  const [{ waiting }] = isSuperAdmin(user)
+    ? await db.query<{ waiting: number }>('SELECT count(*)::int AS waiting FROM signup_requests')
+    : [{ waiting: 0 }];
+
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="flex min-w-0 flex-col border-b border-line bg-paper lg:sticky lg:top-0 lg:h-svh lg:border-r lg:border-b-0">
@@ -42,7 +46,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           {companies.map((c) => (
             <NavLink key={c.slug} href={`/panel/sirket/${c.slug}`} icon={<Building2 />}>{c.name}</NavLink>
           ))}
-          {isSuperAdmin(user) && <NavLink href="/panel/sirketler" icon={<Plus />}>Şirket ve kullanıcılar</NavLink>}
+          {isSuperAdmin(user) && <NavLink href="/panel/sirketler" icon={<Plus />}>Şirket ve kullanıcılar{waiting > 0 ? ` (${waiting})` : ''}</NavLink>}
         </nav>
         <ProfileMenu name={user.name} email={user.email} logout={logout} />
       </aside>

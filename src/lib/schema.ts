@@ -175,6 +175,15 @@ CREATE TABLE IF NOT EXISTS todos (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Onay bekleyen hesap istekleri; onaylanana kadar kullanıcı değildir.
+CREATE TABLE IF NOT EXISTS signup_requests (
+  id            serial PRIMARY KEY,
+  email         text NOT NULL UNIQUE,
+  name          text NOT NULL,
+  password_hash text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
 -- Supabase tabloları genel anahtarla dışarı açabilir. RLS açık ve kural yok: yalnızca uygulamanın
 -- kendi bağlantısı (tablo sahibi) okuyup yazar. Yeni tablo eklenirse buraya da yazılmalı.
 ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
@@ -191,4 +200,5 @@ ALTER TABLE booking_hosts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contact_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE todos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE signup_requests ENABLE ROW LEVEL SECURITY;
 `;

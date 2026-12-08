@@ -24,6 +24,8 @@ npm run dev
 Panel: http://localhost:3000/panel. İlk giriş: `SUPER_ADMIN_EMAILS` içindeki e-posta ve `.env.local` içindeki
 `SUPER_ADMIN_PASSWORD`. Diğer kişilerin şifresini süper admin "Şirket ve kullanıcılar" sayfasından verir;
 herkes kendi şifresini "Şifrem" sayfasından değiştirir.
+Ekipten biri `/kayit` sayfasından hesap isteği gönderebilir; süper admin onaylayana kadar giriş yapamaz.
+E-posta doğrulaması yoktur, onaylamadan önce isteği kişinin gönderdiğinden emin olun.
 `npm run seed` komutunu sunucu kapalıyken çalıştırın.
 
 ## Google Takvim'i açmak

@@ -57,7 +57,10 @@ export async function checkLogin(db: Db, email: string, password: string): Promi
       ok = true;
     } else {
       // Hesap yokken de aynı süre harcanır; e-postanın kayıtlı olup olmadığı anlaşılmaz.
-      await verifyPassword(password, await (dummy ??= hashPassword('yok')));
+      const [pending] = await db.query<{ password_hash: string }>('SELECT password_hash FROM signup_requests WHERE email = $1', [clean]);
+      const matches = await verifyPassword(password, pending?.password_hash ?? (await (dummy ??= hashPassword('yok'))));
+      // Bu bilgi yalnızca isteğin şifresini bilene verilir.
+      if (pending && matches) throw new InputError('Hesabınız yönetici onayı bekliyor.');
     }
   }
   if (!ok) return null;

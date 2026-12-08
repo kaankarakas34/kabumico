@@ -6,7 +6,7 @@ export type Company = { id: number; name: string; slug: string; timezone: string
 export class InputError extends Error {}
 
 // Kök adresteki sayfalarla çakışmaması gereken adlar.
-const RESERVED = new Set(['panel', 'giris', 'randevu', 'api', '_next', 'favicon.ico']);
+const RESERVED = new Set(['panel', 'giris', 'kayit', 'randevu', 'api', '_next', 'favicon.ico']);
 
 export function slugify(value: string): string {
   const map: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
