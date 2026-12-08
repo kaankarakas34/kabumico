@@ -1,5 +1,5 @@
 // Arka plan işleri: Google ile eşitleme ve ziyaretçiye hatırlatma e-postası.
-// Sunucu süreci açık olduğu sürece çalışır (src/instrumentation.ts başlatır).
+// Sürekli açık sunucuda src/instrumentation.ts başlatır; Vercel'de /api/cron adresi tetikler.
 import { getDb, type Db } from './db.ts';
 import { appUrl, getEvent, googleConfigured, MAIL_SCOPE, sendMail, type Mail, type RemoteEvent } from './google.ts';
 
@@ -136,17 +136,25 @@ export async function sendReminders(
 
 const store = globalThis as unknown as { __jobs?: ReturnType<typeof setInterval>; __jobsBusy?: boolean };
 
-async function tick() {
-  if (store.__jobsBusy || !googleConfigured()) return;
+/** Eşitleme ve hatırlatmaları bir kez çalıştırır. Zaten çalışıyorsa veya Google ayarlı değilse atlar. */
+export async function runJobs() {
+  if (store.__jobsBusy || !googleConfigured()) return { skipped: true };
   store.__jobsBusy = true;
   try {
     const db = await getDb();
-    await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId));
-    await sendReminders(db, (ownerId, mail) => sendMail(db, ownerId, mail));
-  } catch (error) {
-    console.error('Arka plan işi başarısız:', (error as Error).message);
+    const changed = await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId));
+    const sent = await sendReminders(db, (ownerId, mail) => sendMail(db, ownerId, mail));
+    return { skipped: false, changed, sent };
   } finally {
     store.__jobsBusy = false;
+  }
+}
+
+async function tick() {
+  try {
+    await runJobs();
+  } catch (error) {
+    console.error('Arka plan işi başarısız:', (error as Error).message);
   }
 }
 

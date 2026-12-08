@@ -43,15 +43,23 @@ Google ayarlandıktan sonra takvimini bağlamayan kişiye randevu alınamaz.
   kısa zaman kala alındıysa o hatırlatma atlanır. Takvim sahibine Google'ın kendi hatırlatması kurulur.
 - Google'da silinen randevu iptal edilir, taşınanın saati güncellenir.
 - Dolu saat için birincil takvime ek olarak, Google'da işaretli ve yazma yetkiniz olan takvimlere bakılır.
-- Eşitleme ve hatırlatma 2 dakikada bir, sunucu süreci açıkken çalışır; sunucusuz (serverless) barındırmada çalışmaz.
+- Eşitleme ve hatırlatma sürekli açık sunucuda 2 dakikada bir, Vercel'de zamanlayıcıyla yaklaşık 5 dakikada bir çalışır.
 - Davet ve Google Meet linki, "Google Meet" konumlu görüşmelerde Google tarafından otomatik gönderilir.
 
 ## Panel
 Ekip takvimi (haftalık), panelden elle randevu, geçmiş görüşmeler için geldi / gelmedi ve görüşme notu.
 
-## Canlıya alma
-`DATABASE_URL` (Postgres, `btree_gist` destekli), `APP_URL` (https), yukarıdaki Google değerleri, `SUPER_ADMIN_EMAILS`
-ve ilk giriş için uzun, rastgele bir `SUPER_ADMIN_PASSWORD` gerekir.
+## Canlıya alma (Vercel + Supabase)
+1. Supabase'de proje açın. **Connect** düğmesinden **Transaction pooler** adresini (port 6543) alın.
+   Database ayarlarındaki SSL bölümünden sertifikayı indirin. Uygulama tabloları ilk açılışta kendisi oluşturur
+   ve hepsinde RLS'yi açar.
+2. Vercel ortam değişkenleri: `DATABASE_URL`, `DATABASE_CA`, `APP_URL` (https), `SUPER_ADMIN_EMAILS`,
+   uzun ve rastgele bir `SUPER_ADMIN_PASSWORD`, Google değerleri, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`.
+3. GitHub deposunda **Settings > Secrets and variables > Actions**: `APP_URL` ve `CRON_SECRET` (Vercel'dekiyle aynı).
+   [Zamanlayıcı](.github/workflows/cron.yml) 5 dakikada bir `/api/cron` adresini çağırır; GitHub gecikebilir ve
+   60 gün hareketsiz kalan depoda zamanlayıcıyı durdurur.
+
+Sürekli açık bir sunucuda 3. adıma gerek yoktur; işler sunucu içinde çalışır.
 
 ## Komutlar
 `npm test`, `npm run typecheck`, `npm run build`

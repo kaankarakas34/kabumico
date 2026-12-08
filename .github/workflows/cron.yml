@@ -1,0 +1,29 @@
+# Hatırlatma e-postaları ve Google eşitlemesi için /api/cron adresini çağırır.
+# Depo sırları: APP_URL (https://...) ve CRON_SECRET. Ayarlanmamışsa hiçbir şey yapmaz.
+name: cron
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cron
+
+jobs:
+  tetikle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL veya CRON_SECRET ayarlı değil, atlandı."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron"

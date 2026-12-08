@@ -1,4 +1,6 @@
 export const SCHEMA = `
+-- Aynı anda açılan sunucu kopyaları şemayı sırayla uygular.
+SELECT pg_advisory_xact_lock(7270001);
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 CREATE TABLE IF NOT EXISTS companies (
@@ -172,4 +174,21 @@ CREATE TABLE IF NOT EXISTS todos (
   done_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Supabase tabloları genel anahtarla dışarı açabilir. RLS açık ve kural yok: yalnızca uygulamanın
+-- kendi bağlantısı (tablo sahibi) okuyup yazar. Yeni tablo eklenirse buraya da yazılmalı.
+ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE calendar_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE availability_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE days_off ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_types ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_type_hosts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE booking_hosts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contact_notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE todos ENABLE ROW LEVEL SECURITY;
 `;

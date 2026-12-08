@@ -21,9 +21,23 @@ async function openEmbedded(dir?: string): Promise<Db> {
   };
 }
 
+/**
+ * Supabase sertifikası kendi kök sertifikasıyla imzalıdır; DATABASE_CA ile verilir ve doğrulama açık kalır.
+ * Adresteki ssl* parametreleri silinir, çünkü pg bunlar varken ssl ayarını yok sayar.
+ */
+export function serverConfig(url: string, ca = '') {
+  const parsed = new URL(url);
+  if (!ca.trim()) {
+    if (/\.supabase\.(com|co)$/.test(parsed.hostname)) throw new Error('Supabase için DATABASE_CA zorunludur.');
+    return { connectionString: url };
+  }
+  for (const key of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey']) parsed.searchParams.delete(key);
+  return { connectionString: parsed.toString(), ssl: { ca: ca.replace(/\\n/g, '\n'), rejectUnauthorized: true } };
+}
+
 async function openServer(url: string): Promise<Db> {
   const { default: pg } = await import('pg');
-  const pool = new pg.Pool({ connectionString: url, max: 5 });
+  const pool = new pg.Pool({ ...serverConfig(url, process.env.DATABASE_CA), max: 5 });
   await pool.query(SCHEMA);
   return {
     query: async (sql, params) => (await pool.query(sql, params as any[])).rows,
