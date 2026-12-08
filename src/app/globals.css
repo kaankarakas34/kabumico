@@ -1,0 +1,345 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Açık tema: yeşilimsi kırık beyaz zemin, koyu orman yeşili birincil renk.
+   Hiyerarşi ağırlık, boyut ve boşlukla kurulur. data-theme bir alt öğede de kullanılabilir. */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f6f7f1;
+  --paper: #fdfefb;
+  --ink: #111a10;
+  --ink-2: #44503d;
+  --ink-3: #6c7762;
+  --line: rgb(40 52 28 / 0.1);
+  --line-strong: rgb(40 52 28 / 0.19);
+  --wash: rgb(72 92 40 / 0.05);
+  --primary: #101815;
+  --on-primary: #e6ede6;
+  /* Saat ekranı, ışık kapalı: gri-yeşil zemin, koyu rakam. */
+  --screen: #9ba89f;
+  --digit: #101815;
+  --screen-text: #101815;
+  --colon: #639400;
+  --card-shadow: 0 0 0 1px rgb(46 66 20 / 0.08), 0 1px 2px -1px rgb(46 66 20 / 0.08), 0 8px 24px -12px rgb(46 66 20 / 0.14);
+}
+
+/* Koyu tema: derin orman yeşili zemin, limon yeşili birincil renk. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #07140e;
+  --paper: #102419;
+  --ink: #eef5ea;
+  --ink-2: #bdcfbe;
+  --ink-3: #839a8a;
+  --line: rgb(214 242 190 / 0.1);
+  --line-strong: rgb(214 242 190 / 0.2);
+  --wash: rgb(190 235 190 / 0.07);
+  --primary: #d6f27a;
+  --on-primary: #0b1a10;
+  /* Saat ekranı, ışık açık: koyu zemin, limon yeşili rakam. */
+  --screen: #06120c;
+  --digit: #d6f27a;
+  --screen-text: #eef5ea;
+  --colon: #d6f27a;
+  --card-shadow: 0 0 0 1px rgb(214 242 190 / 0.08), 0 16px 40px -24px rgb(0 0 0 / 0.6);
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-wash: var(--wash);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --font-sans: var(--font-space), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-card: var(--card-shadow);
+  /* lcd = ekran zemini, signal = rakam/vurgu rengi. İkisi de temayla değişir. */
+  --color-lcd: var(--screen);
+  --color-signal: var(--digit);
+  --color-on-screen: var(--screen-text);
+  --color-colon: var(--colon);
+  /* Koyu temanın limon yeşili; seçili menü iki temada da bunu kullanır. */
+  --color-lime: #d6f27a;
+  --color-on-lime: #0b1a10;
+  --font-logo: var(--font-bitcount), ui-monospace, monospace;
+  --animate-colon: colon 1s step-end infinite;
+  @keyframes colon {
+    50% { opacity: 0.2; }
+  }
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans text-[15px] leading-normal antialiased;
+  }
+  /* Koyu temada köşelerden hafif yeşil ışık. */
+  [data-theme='dark'] body {
+    background-image:
+      radial-gradient(60rem 40rem at 100% 0%, rgb(112 160 90 / 0.16), transparent 70%),
+      radial-gradient(50rem 36rem at 0% 100%, rgb(112 160 90 / 0.12), transparent 70%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  ::selection { background: var(--ink); color: var(--paper); }
+  button:not(:disabled), summary, select { cursor: pointer; }
+}
+
+/* Metal saat düğmeleri. Her iki temada aynı çelik görünümü. */
+@layer components {
+  .metal-top, .metal-side, .metal-knob {
+    --steel: linear-gradient(90deg, #55595c 0%, #c9cdd0 9%, #fbfcfc 24%, #b4b8bb 40%, #85898c 58%, #d9dcde 76%, #f2f4f5 84%, #6a6e71 100%);
+  }
+  .metal-case {
+    border-radius: 24px;
+    padding: 10px;
+    background: linear-gradient(180deg, #eef0f1, #b9bdc0 14%, #9a9ea1 70%, #c6c9cb);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgb(0 0 0 / 0.35), 0 18px 34px -20px rgb(0 0 0 / 0.7);
+  }
+  .metal-bezel { border-radius: 15px; background: #0b0d0c; padding: 6px; color: #e9ecea; }
+
+  /* Menü ikonu: metal çerçeve içinde siyah ekran. */
+  .metal-frame {
+    display: grid; width: 32px; height: 32px; flex: none; place-items: center;
+    border: 3px solid transparent; border-radius: 10px; color: #d6f27a;
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+  }
+  .metal-frame svg { width: 15px; height: 15px; }
+
+  .metal-top { display: grid; width: 52px; height: 34px; justify-items: center; align-content: end; }
+  .metal-top .metal-cap { width: 38px; height: 19px; border-radius: 7px 7px 2px 2px; background: linear-gradient(180deg, rgb(255 255 255 / 0.75), transparent 30%, rgb(0 0 0 / 0.12)), var(--steel); transition: transform 90ms ease-out; }
+  .metal-top .metal-collar { position: relative; z-index: 1; width: 48px; height: 9px; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 40%, rgb(0 0 0 / 0.35)), var(--steel); }
+  .metal-top:active .metal-cap { transform: translateY(7px); }
+
+  .metal-side { display: flex; width: 28px; height: 46px; flex: none; align-items: center; }
+  .metal-side .metal-collar { position: relative; z-index: 1; width: 9px; height: 34px; border-radius: 2px; background: var(--steel); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18); }
+  .metal-side .metal-cap { width: 17px; height: 26px; background: linear-gradient(180deg, #5b5f62, #f7f8f9 26%, #a8acaf 52%, #666a6d 74%, #c9cccf); transition: transform 90ms ease-out; }
+  .metal-left { justify-content: flex-end; }
+  .metal-left .metal-cap { border-radius: 8px 2px 2px 8px; }
+  .metal-right .metal-cap { border-radius: 2px 8px 8px 2px; }
+  .metal-left:active .metal-cap { transform: translateX(6px); }
+  .metal-right:active .metal-cap { transform: translateX(-6px); }
+  .metal-side:disabled { cursor: default; }
+  .metal-side:disabled .metal-cap { opacity: 0.4; transform: none; }
+
+  .metal-knob {
+    display: block; position: relative; width: 30px; height: 30px; flex: none; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.95), transparent 34%), conic-gradient(from 20deg, #8b8f92, #f4f5f6, #9da1a4, #5f6366, #dfe2e3, #a2a6a9, #666a6d, #cfd2d4, #8b8f92);
+    box-shadow: 0 0 0 2px #3b3f41, 0 0 0 3px #c4c8ca, 0 4px 6px rgb(0 0 0 / 0.45);
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  }
+  .metal-knob::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: linear-gradient(160deg, #fdfefe, #a9adb0 55%, #e4e6e7); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+  /* Saat ekranı butonu: metal çerçeve, siyah ekran, ışıklı tuş. Sayfanın ana işlemi. */
+  .metal-screen {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; height: 52px; min-width: 256px; padding: 0 52px 0 24px;
+    border: 3px solid transparent; border-radius: 999px; color: var(--color-lime); font-weight: 600; cursor: pointer;
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5); transition: transform 120ms ease-out;
+  }
+  .metal-screen:active { transform: scale(0.98); }
+  .metal-screen:disabled { cursor: default; }
+  .metal-screen .metal-knob { position: absolute; right: 5px; width: 36px; height: 36px; box-shadow: 0 0 0 1px #55595c, 0 2px 4px rgb(0 0 0 / 0.5); }
+  .metal-screen .metal-knob::after { inset: 14px; background: var(--color-lime); box-shadow: 0 0 6px var(--color-lime); }
+  /* Basılınca (ve gönderilirken) saat ekranı yanar: yazı ve ışık parlak dijit yeşili olur. */
+  .metal-screen:active, .metal-screen[data-lit] { color: #3dff6e; text-shadow: 0 0 8px rgb(61 255 110 / 0.65); }
+  .metal-screen:active .metal-knob::after, .metal-screen[data-lit] .metal-knob::after { background: #3dff6e; box-shadow: 0 0 8px #3dff6e; }
+  /* Takvim kare haritası: iki temada da metal çerçeveli saat ekranı. */
+  .heat {
+    --h0: rgb(214 242 190 / 0.08); --h1: #23512c; --h2: #3f7f31; --h3: #86bd3c; --h4: #d6f27a;
+    border: 4px solid transparent; border-radius: 18px; padding: 10px; color: #8fae7f; font-size: 11px;
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+  }
+  .heat-grid { display: grid; align-items: center; gap: 3px; white-space: nowrap; }
+  .heat-week { gap: 5px; }
+  .heat-cell { display: block; width: 100%; aspect-ratio: 1; border-radius: 2px; background: var(--h0); }
+  .heat-week .heat-cell { aspect-ratio: auto; height: 30px; border-radius: 6px; }
+  .heat-cell[data-level='1'] { background: var(--h1); }
+  .heat-cell[data-level='2'] { background: var(--h2); }
+  .heat-cell[data-level='3'] { background: var(--h3); }
+  .heat-cell[data-level='4'] { background: var(--h4); box-shadow: 0 0 6px rgb(214 242 190 / 0.55); }
+  /* Gelecek günler: boşsa yalnız çerçeve, doluysa tonlu. */
+  .heat-cell[data-future][data-level='0'] { background: transparent; box-shadow: inset 0 0 0 1px var(--h0); }
+  .heat-cell[data-today] { outline: 2px solid #eef5ea; outline-offset: 1px; }
+  a.heat-cell:hover, a.heat-cell:focus-visible { outline: 2px solid #eef5ea; outline-offset: 1px; }
+  /* Yeni randevudaki saat ızgarası: tıklanabilir kareler. */
+  .heat-slots { gap: 3px; }
+  .heat-slots .heat-cell { aspect-ratio: auto; height: 28px; border: 0; padding: 0; border-radius: 4px; cursor: pointer; }
+  .heat-slots .heat-cell:disabled { cursor: default; }
+  .heat-slots .heat-cell:not(:disabled):hover, .heat-slots .heat-cell:focus-visible { outline: 2px solid #eef5ea; outline-offset: 1px; }
+  .heat-cell[data-past] { background: transparent; box-shadow: inset 0 0 0 1px var(--h0); }
+  .heat-cell[data-busy] { background: repeating-linear-gradient(135deg, #3f7f31 0 3px, #23512c 3px 6px); }
+  .heat-cell[aria-pressed='true'] { background: var(--h4); box-shadow: 0 0 6px rgb(214 242 190 / 0.55); }
+  .heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 8px; }
+  .heat-legend .heat-cell { width: 11px; height: 11px; }
+  /* Bütün butonların marka stili: dolu olan saat ekranı, çerçeveli olan ince metal kenar. */
+  .metal-solid {
+    border: 2px solid transparent; color: var(--color-lime);
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+    box-shadow: 0 4px 10px -6px rgb(0 0 0 / 0.5);
+  }
+  .metal-solid:hover { text-shadow: 0 0 8px rgb(214 242 190 / 0.5); }
+  .metal-solid:active { color: #3dff6e; text-shadow: 0 0 8px rgb(61 255 110 / 0.65); }
+  .metal-outline {
+    border: 2px solid transparent;
+    background: linear-gradient(var(--paper), var(--paper)) padding-box, linear-gradient(150deg, #e9ebec, #8b8f92 38%, #cfd2d4 62%, #6a6e71) border-box;
+  }
+  .metal-outline:hover { box-shadow: 0 0 0 2px rgb(165 204 70 / 0.45); }
+  /* Yapılacak işaret kutusu: metal çerçeveli küçük ekran. */
+  .metal-check {
+    display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid transparent; border-radius: 8px; color: var(--color-lime); cursor: pointer;
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+  }
+  .metal-check svg { width: 13px; height: 13px; stroke-width: 3; }
+  /* Kayan metal seçici (SlideNav): metal çerçeve, içeri göçük koyu yeşil, kayan metal düğme. */
+  .seg {
+    position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; padding: 3px;
+    border: 4px solid transparent; border-radius: 999px; color: #d6f27a;
+    background: linear-gradient(#10301d, #10301d) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5);
+  }
+  .seg::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.35), inset 0 -1px 1px rgb(255 255 255 / 0.25); }
+  .seg a { position: relative; z-index: 1; display: flex; height: 34px; align-items: center; justify-content: center; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; transition: color 200ms; }
+  .seg a[aria-current='page'] { color: #14201a; }
+  .seg a:focus-visible { outline: 2px solid #d6f27a; outline-offset: -2px; }
+  .seg-thumb {
+    position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 999px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent 35%, rgb(0 0 0 / 0.12)), linear-gradient(90deg, #a9adb0 0%, #f4f5f6 22%, #c4c8ca 45%, #eef0f1 70%, #9da1a4 100%);
+    box-shadow: 0 0 0 1px #3b3f41, inset 0 1px 1px #fff, 0 2px 5px rgb(0 0 0 / 0.55);
+    translate: calc(var(--i) * 100%) 0; transition: translate 260ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  }
+  /* Kontak görünümleri. */
+  .crm-avatar {
+    display: grid; place-items: center; width: 42px; height: 42px; flex: none; border: 3px solid transparent; border-radius: 12px;
+    font: 700 14px var(--font-mono); color: var(--color-lime);
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+  }
+  .crm-lamp { --lamp: #d6f27a; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .crm-lamp i { width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 7px var(--lamp); }
+  .crm-lamp[data-status='gorusuldu'] { --lamp: #6fd3ff; }
+  .crm-lamp[data-status='takipte'] { --lamp: #ffc94d; }
+  .crm-lamp[data-status='musteri'] { --lamp: #3dff6e; }
+  .crm-lamp[data-status='olumsuz'] { --lamp: #ff7a6b; }
+  .crm-strip { display: inline-flex; gap: 3px; }
+  .crm-strip i { width: 8px; height: 18px; border-radius: 2px; background: rgb(214 242 190 / 0.1); }
+  .crm-strip i[data-level='1'] { background: #3f7f31; }
+  .crm-strip i[data-level='2'] { background: #86bd3c; }
+  .crm-strip i[data-level='3'] { background: #d6f27a; }
+  .crm-count { display: inline-flex; flex: none; padding: 5px 7px; border-radius: 8px; background: #9ba89f; color: #101815; }
+  /* Profil: metal çerçeveli satır ve yukarı açılan ışıklı menü. */
+  .profile-toggle {
+    display: flex; width: 100%; align-items: center; gap: 9px; padding: 8px; border: 4px solid transparent; border-radius: 18px; color: #8fae7f; cursor: pointer;
+    background: linear-gradient(#06120c, #06120c) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+  }
+  .profile-toggle .chevron { font-size: 10px; transition: rotate 200ms; }
+  .profile-toggle[aria-expanded='true'] .chevron { rotate: 180deg; }
+  .profile-menu {
+    position: absolute; left: 12px; right: 12px; z-index: 30; padding: 5px; border-radius: 16px; color: #101815; background: #cdf7a3;
+    box-shadow: 0 0 20px rgb(176 245 120 / 0.5), 0 16px 30px -14px rgb(0 0 0 / 0.6); animation: profile-light 420ms ease-out;
+  }
+  .profile-menu li { animation: profile-drop 220ms ease both; }
+  .profile-menu li:nth-child(3) { animation-delay: 45ms; }
+  .profile-menu li:nth-child(2) { animation-delay: 90ms; }
+  .profile-menu li:nth-child(1) { animation-delay: 135ms; }
+  .profile-menu :is(a, button) { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font: 700 12px var(--font-mono); text-align: left; cursor: pointer; }
+  .profile-menu :is(a, button):hover, .profile-menu :is(a, button):focus-visible { background: #101815; color: #cdf7a3; }
+  .profile-menu svg { width: 15px; height: 15px; flex: none; }
+  /* Yuvasına göçmüş buton; metal tuş yüzeyden dışarı taşar. */
+  .metal-sunken {
+    background-image: linear-gradient(180deg, rgb(0 0 0 / 0.16), transparent 45%, rgb(255 255 255 / 0.16));
+    box-shadow: inset 0 4px 8px rgb(0 0 0 / 0.38), inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 -2px 2px rgb(255 255 255 / 0.5), 0 1px 0 rgb(255 255 255 / 0.18), 0 -1px 0 rgb(0 0 0 / 0.25);
+  }
+  .metal-sunken .metal-knob {
+    width: 34px; height: 34px;
+    box-shadow: 0 0 0 1px #6b7073, inset 0 1px 1px #fff, inset 0 -2px 3px rgb(0 0 0 / 0.3), 0 2px 0 #54585a, 0 6px 9px rgb(0 0 0 / 0.5);
+    transform: translateY(-1px);
+  }
+
+  a:active .metal-knob, button:active .metal-knob, button[aria-pressed='true'] .metal-knob { transform: translateY(2px) scale(0.93); box-shadow: 0 0 0 2px #3b3f41, 0 0 0 3px #c4c8ca, 0 1px 2px rgb(0 0 0 / 0.45); }
+}
+
+/* Açılır listeler: yukarıdan açılır, seçenekler sırayla süzülür; marka renkleri.
+   Tarayıcının kendi <select> öğesi kullanılır (klavye ve form davranışı aynen kalır).
+   Özelleştirilebilir select desteği olmayan tarayıcıda sistemin normal listesi görünür. */
+/* Kapalıyken saatin ışıksız gri-yeşil ekranı; açılınca ışık düğmesine basılmış gibi arka ışık yanar. */
+@property --lcd { syntax: '<color>'; inherits: false; initial-value: #9ba89f; }
+select:not([multiple]) {
+  background-color: #9ba89f; color: #101815; border-color: #7f8d84; font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.03em;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.22);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+select:not([multiple]):hover, select:not([multiple]):focus { background-color: #a6b3a9; border-color: #6c7a71; }
+/* Yazı yazılan alanlar da aynı ışıksız ekran: dijital yazı; tıklanınca arka ışık yanar. */
+:is(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'], [type='color'], [type='submit']), textarea) {
+  color-scheme: light; background-color: #9ba89f; color: #101815; border-color: #7f8d84;
+  font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.02em; caret-color: #101815;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.22);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+:is(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'], [type='color'], [type='submit']), textarea)::placeholder { color: #3f4d43; font-weight: 400; }
+:is(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'], [type='color'], [type='submit']), textarea):hover { background-color: #a6b3a9; border-color: #6c7a71; }
+:is(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'], [type='color'], [type='submit']), textarea):focus { background-color: #cdf7a3; border-color: #8fbd5c; box-shadow: 0 0 14px rgb(176 245 120 / 0.7); }
+@keyframes profile-light { 0% { background: #9ba89f; } 30% { background: #d9ffb0; } 45% { background: #b4c9a8; } }
+@keyframes profile-drop { from { opacity: 0; translate: 0 10px; } }
+@keyframes backlight {
+  0% { --lcd: #9ba89f; }
+  30% { --lcd: #d9ffb0; }
+  45% { --lcd: #b4c9a8; }
+  100% { --lcd: #cdf7a3; }
+}
+
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  select::picker-icon { color: #101815; transition: rotate 250ms ease; }
+  select:open::picker-icon { rotate: 180deg; }
+  select:not([multiple]):open { background-color: #cdf7a3; border-color: #8fbd5c; box-shadow: 0 0 16px rgb(176 245 120 / 0.75), inset 0 1px 2px rgb(0 0 0 / 0.15); }
+
+  ::picker(select) {
+    margin-block: 6px; min-width: anchor-size(width); max-height: min(20rem, 60vh); overflow-y: auto; padding: 5px;
+    border: 3px solid transparent; border-radius: 16px; color: #101815; font-family: var(--font-mono);
+    background: linear-gradient(var(--lcd), var(--lcd)) padding-box, linear-gradient(150deg, #fbfcfc, #8b8f92 38%, #e4e6e7 62%, #5f6366) border-box;
+    box-shadow: 0 0 22px rgb(176 245 120 / 0.55), 0 18px 34px -14px rgb(0 0 0 / 0.6);
+    opacity: 0; scale: 1 0; transform-origin: top;
+    transition: scale 220ms ease, opacity 220ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+  }
+  select:open::picker(select) { opacity: 1; scale: 1 1; animation: backlight 460ms ease-out both; }
+  @starting-style { select:open::picker(select) { opacity: 0; scale: 1 0; } }
+
+  select option {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    opacity: 0; translate: 0 -12px; outline: none;
+    transition: opacity 200ms ease, translate 200ms ease;
+  }
+  select:open option { opacity: 1; translate: 0 0; }
+  @starting-style { select:open option { opacity: 0; translate: 0 -12px; } }
+  select option:nth-of-type(1) { transition-delay: 0.105s; }
+  select option:nth-of-type(2) { transition-delay: 0.150s; }
+  select option:nth-of-type(3) { transition-delay: 0.195s; }
+  select option:nth-of-type(4) { transition-delay: 0.240s; }
+  select option:nth-of-type(5) { transition-delay: 0.285s; }
+  select option:nth-of-type(6) { transition-delay: 0.330s; }
+  select option:nth-of-type(7) { transition-delay: 0.375s; }
+  select option:nth-of-type(8) { transition-delay: 0.420s; }
+  select option:nth-of-type(9) { transition-delay: 0.465s; }
+  select option:nth-of-type(10) { transition-delay: 0.510s; }
+  select option:nth-of-type(n + 11) { transition-delay: 0.51s; }
+  select option:hover, select option:focus-visible { background: rgb(16 24 21 / 0.12); }
+  select option:checked { background: #101815; color: #cdf7a3; }
+  select option:disabled { color: #5d6e61; cursor: default; }
+  select option::checkmark { order: 1; margin-left: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  ::picker(select), select option { transition: none !important; }
+}
