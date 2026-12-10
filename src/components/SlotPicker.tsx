@@ -37,6 +37,15 @@ export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, not
   const [start, setStart] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
+  // Başka bir sistemden (E4N) gelen ziyaretçinin adı ve e-postası adresin # kısmından okunur.
+  const [known, setKnown] = useState({ name: '', lastName: '', email: '' });
+
+  useEffect(() => {
+    const given = new URLSearchParams(window.location.hash.slice(1));
+    const words = (given.get('ad') ?? '').trim().split(/\s+/);
+    const lastName = words.length > 1 ? words.pop()! : '';
+    setKnown({ name: words.join(' '), lastName, email: given.get('eposta') ?? '' });
+  }, []);
 
   const byDay = useMemo(() => {
     const map = new Map<string, number[]>();
@@ -189,14 +198,15 @@ export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, not
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Ad">
-                    <input className={control} name="name" required maxLength={80} autoComplete="given-name" />
+                    <input className={control} name="name" required maxLength={80} autoComplete="given-name" defaultValue={known.name} />
                   </Field>
                   <Field label="Soyad">
-                    <input className={control} name="lastName" required maxLength={80} autoComplete="family-name" />
+                    <input className={control} name="lastName" required maxLength={80} autoComplete="family-name" defaultValue={known.lastName} />
                   </Field>
                 </div>
                 <Field label="E-posta">
-                  <input className={control} name="email" type="email" required maxLength={200} autoComplete="email" />
+                  <input className={control} name="email" type="email" required maxLength={200} autoComplete="email"
+                    defaultValue={known.email} readOnly={Boolean(known.email)} />
                 </Field>
                 <Field label="Telefon">
                   <input className={control} name="phone" type="tel" required maxLength={40} autoComplete="tel" />
