@@ -187,6 +187,23 @@ CREATE TABLE IF NOT EXISTS signup_requests (
 -- Google'dan gelen isteklerde e-posta doğrulanmıştır ve şifre yoktur.
 ALTER TABLE signup_requests ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false;
 
+-- Şirketin kendi sistemine giden bildirimler (tek yönlü). Anahtar şifreli saklanır.
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS webhook_url text NOT NULL DEFAULT '';
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS webhook_secret text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS webhook_events (
+  id           serial PRIMARY KEY,
+  company_id   int NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  booking_id   int NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  kind         text NOT NULL,
+  attempts     int NOT NULL DEFAULT 0,
+  next_at      timestamptz NOT NULL DEFAULT now(),
+  delivered_at timestamptz,
+  failed_at    timestamptz,
+  last_error   text,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS webhook_events_due ON webhook_events (next_at) WHERE delivered_at IS NULL AND failed_at IS NULL;
+
 -- Supabase tabloları genel anahtarla dışarı açabilir. RLS açık ve kural yok: yalnızca uygulamanın
 -- kendi bağlantısı (tablo sahibi) okuyup yazar. Yeni tablo eklenirse buraya da yazılmalı.
 ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
@@ -204,4 +221,5 @@ ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contact_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE todos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE signup_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE webhook_events ENABLE ROW LEVEL SECURITY;
 `;

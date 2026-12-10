@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openMemoryDb, serverConfig } from '../src/lib/db.ts';
+import { openMemoryDb, serverConfig, type Db } from '../src/lib/db.ts';
 import { SCHEMA } from '../src/lib/schema.ts';
 import { GET } from '../src/app/api/cron/route.ts';
 
@@ -34,6 +34,12 @@ test('cron adresi anahtarsız veya yanlış anahtarla kapalı', async () => {
   process.env.CRON_SECRET = 'deneme-anahtari-0123456789';
   assert.equal(await call(), 401);
   assert.equal(await call('Bearer yanlis'), 401);
+  // İş çalışırken yerel dosya veritabanı yerine bellekteki veritabanı kullanılsın.
+  const store = globalThis as unknown as { __db?: Promise<Db> };
+  const memory = openMemoryDb();
+  store.__db = memory;
   assert.equal(await call('Bearer deneme-anahtari-0123456789'), 200);
+  await (await memory).close();
+  store.__db = undefined;
   delete process.env.CRON_SECRET;
 });

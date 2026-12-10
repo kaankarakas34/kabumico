@@ -1,3 +1,4 @@
+import { flushWebhooks, queueWebhook } from './webhooks.ts';
 import { renderDoc, type LegalCompany } from './privacy.ts';
 import type { Db, Query } from './db.ts';
 import { computeSlots, type HostSchedule, type Interval, type Slot } from './slots.ts';
@@ -223,7 +224,9 @@ export async function createBooking(
     throw error;
   }
 
-  return { token, syncFailed: !(await pushToCalendar(db, calendar, created, type, guest, start, end, token)) };
+  const synced = await pushToCalendar(db, calendar, created, type, guest, start, end, token);
+  await flushWebhooks(db);
+  return { token, syncFailed: !synced };
 }
 
 /** Kontağı, randevuyu ve kişilerin dolu saatini yazar. İşlem (tx) içinde çağrılır. */
@@ -265,6 +268,7 @@ async function insertBooking(
       new Date(end),
     ]);
   }
+  await queueWebhook(query, booking.id, 'booking.created');
   return booking.id as number;
 }
 
@@ -304,7 +308,9 @@ export async function createManualBooking(
     if (isOverlap(error)) throw new BookingError('Bu kişinin bu saatte başka bir randevusu var.');
     throw error;
   }
-  return { token, syncFailed: !(await pushToCalendar(db, calendar, { bookingId, hostIds }, type, guest, start, end, token)) };
+  const synced = await pushToCalendar(db, calendar, { bookingId, hostIds }, type, guest, start, end, token);
+  await flushWebhooks(db);
+  return { token, syncFailed: !synced };
 }
 
 /** Randevu kesinleştikten sonra takvime yazar. Google hatası randevuyu silmez, panelde işaretlenir. */
@@ -359,6 +365,7 @@ export async function cancelBooking(db: Db, calendar: CalendarPort | null, booki
     );
     if (!row) throw new BookingError('Bu randevu iptal edilemiyor.');
     await query('UPDATE booking_hosts SET active = false WHERE booking_id = $1', [bookingId]);
+    await queueWebhook(query, bookingId, 'booking.cancelled');
     return row;
   });
   if (calendar && booking.google_event_id && booking.google_owner_id) {
@@ -366,6 +373,7 @@ export async function cancelBooking(db: Db, calendar: CalendarPort | null, booki
       .remove(booking.google_owner_id, booking.google_event_id)
       .catch((error) => console.error('Takvimden silinemedi:', error.message));
   }
+  await flushWebhooks(db);
 }
 
 /** Erteleme aynı kişilerle yapılır. */
@@ -410,6 +418,7 @@ export async function rescheduleBooking(
         new Date(end),
         bookingId,
       ]);
+      await queueWebhook(query, bookingId, 'booking.rescheduled');
       return row;
     });
   } catch (error) {
@@ -421,4 +430,5 @@ export async function rescheduleBooking(
       .move(booking.google_owner_id, booking.google_event_id, new Date(start), new Date(end))
       .catch((error) => console.error('Takvimde taşınamadı:', error.message));
   }
+  await flushWebhooks(db);
 }

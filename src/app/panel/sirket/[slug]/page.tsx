@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { addMember, InputError, removeMember, saveEventType } from '../../../../lib/admin.ts';
+import { addMember, InputError, isSuperAdmin, removeMember, saveEventType } from '../../../../lib/admin.ts';
+import { readWebhookSecret, recentWebhooks, retryWebhook, rotateWebhookSecret, saveWebhook, sendPing } from '../../../../lib/webhooks.ts';
 import { appUrl } from '../../../../lib/google.ts';
 import { requireCompanyAdmin, withMessage } from '../../../../lib/server.ts';
 import { formatQuestions, parseQuestions } from '../../../../lib/guest.ts';
@@ -18,8 +19,12 @@ export default async function CompanyAdmin(props: {
 }) {
   const { slug } = await props.params;
   const { hata, tamam } = await props.searchParams;
-  const { db, company } = await requireCompanyAdmin(slug);
+  const { user, db, company } = await requireCompanyAdmin(slug);
   const here = `/panel/sirket/${slug}`;
+  const superAdmin = isSuperAdmin(user);
+  const [hook] = await db.query('SELECT webhook_url, webhook_secret FROM companies WHERE id = $1', [company.id]);
+  const hookEvents = hook.webhook_url ? await recentWebhooks(db, company.id) : [];
+  const hookSecret = superAdmin ? readWebhookSecret(hook.webhook_secret) : '';
 
   const members = await db.query(
     `SELECT u.id, u.name, u.email, m.role, c.google_email, c.broken FROM memberships m
@@ -108,6 +113,52 @@ export default async function CompanyAdmin(props: {
     const assignment = form.get('assignment') === 'choose' ? 'choose' : 'auto';
     await ctx.db.query('UPDATE companies SET assignment = $1 WHERE id = $2', [assignment, ctx.company.id]);
     redirect(withMessage(here, 'tamam', 'Dağıtım ayarı kaydedildi.'));
+  }
+
+  // Webhook adresi şirketin dışına istek attırdığı için yalnızca süper admin değiştirir.
+  async function hookAction(work: (ctx: Awaited<ReturnType<typeof requireCompanyAdmin>>, form: FormData) => Promise<string>, form: FormData) {
+    const ctx = await requireCompanyAdmin(slug);
+    if (!isSuperAdmin(ctx.user)) redirect(withMessage(here, 'hata', 'Bu işlem yalnızca sistem yöneticisine açıktır.'));
+    let target: string;
+    try {
+      target = withMessage(here, 'tamam', await work(ctx, form));
+    } catch (error) {
+      if (!(error instanceof InputError)) throw error;
+      target = withMessage(here, 'hata', error.message);
+    }
+    redirect(target);
+  }
+
+  async function saveHook(form: FormData) {
+    'use server';
+    await hookAction(async (ctx, f) => {
+      await saveWebhook(ctx.db, ctx.company.id, String(f.get('url') ?? ''));
+      return String(f.get('url') ?? '').trim() ? 'Webhook kaydedildi.' : 'Webhook kapatıldı.';
+    }, form);
+  }
+
+  async function pingHook(form: FormData) {
+    'use server';
+    await hookAction(async (ctx) => {
+      await sendPing(ctx.db, ctx.company.id);
+      return 'Test gönderildi, alıcı 2xx ile cevap verdi.';
+    }, form);
+  }
+
+  async function rotateHook(form: FormData) {
+    'use server';
+    await hookAction(async (ctx) => {
+      await rotateWebhookSecret(ctx.db, ctx.company.id);
+      return 'Yeni anahtar üretildi. Alıcı tarafta da güncelleyin.';
+    }, form);
+  }
+
+  async function retryHook(form: FormData) {
+    'use server';
+    await hookAction(async (ctx, f) => {
+      await retryWebhook(ctx.db, ctx.company.id, Number(f.get('eventId')));
+      return 'Olay yeniden denenecek.';
+    }, form);
   }
 
   async function saveQuestions(form: FormData) {
@@ -352,6 +403,63 @@ export default async function CompanyAdmin(props: {
             <Button className="h-11 self-end">Kişi ekle</Button>
           </form>
         </details>
+      </Card>
+
+      <SectionTitle>Şirket sistemine bildirim (webhook)</SectionTitle>
+      <Card className="p-5">
+        <p className="text-sm text-ink-3">
+          Randevu alındığında, ertelendiğinde veya iptal edildiğinde şirketin sistemine imzalı bir bildirim gider.
+          Gönderilemezse otomatik yeniden denenir.
+        </p>
+        {superAdmin ? (
+          <form action={saveHook} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+            <Field label="Alıcı adresi (https)">
+              <input className={control} name="url" type="url" maxLength={500} defaultValue={hook.webhook_url} placeholder="https://sirket.com/api/kabumi" />
+            </Field>
+            <Button className="h-11 self-end">Kaydet</Button>
+          </form>
+        ) : (
+          <p className="mt-3 text-sm font-medium">{hook.webhook_url ? `Bağlı: ${new URL(hook.webhook_url).host}` : 'Bağlı değil. Kurulum için sistem yöneticisine başvurun.'}</p>
+        )}
+        {superAdmin && hook.webhook_url && (
+          <div className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-lcd p-4 text-on-screen">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs uppercase tracking-[0.14em] text-on-screen/70">İmza anahtarı (alıcıda saklayın)</p>
+                <p className="truncate font-mono text-sm">{hookSecret}</p>
+              </div>
+              <span className="text-ink"><CopyButton value={hookSecret} /></span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <form action={pingHook}><Button variant="outline" size="sm">Test gönder</Button></form>
+              <form action={rotateHook}><Button variant="ghost" size="sm">Yeni anahtar üret</Button></form>
+            </div>
+          </div>
+        )}
+        {hookEvents.length > 0 && (
+          <ul className="mt-4 divide-y divide-line text-sm">
+            {hookEvents.map((e) => {
+              const state = e.delivered_at ? 'Gitti' : e.failed_at ? 'Başarısız' : 'Bekliyor';
+              return (
+                <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2" key={e.id}>
+                  <span className="w-44 font-mono text-xs">{e.kind}</span>
+                  <span className="text-ink-3">#{e.booking_id}</span>
+                  <span className="text-ink-3">{new Date(e.created_at).toLocaleString('tr-TR', { timeZone: company.timezone })}</span>
+                  <span className="ml-auto flex items-center gap-2">
+                    {e.last_error && !e.delivered_at && <span className="max-w-64 truncate text-xs text-ink-3">{e.last_error}</span>}
+                    <Badge solid={state === 'Gitti'}>{state}</Badge>
+                    {superAdmin && state !== 'Gitti' && (
+                      <form action={retryHook}>
+                        <input type="hidden" name="eventId" value={e.id} />
+                        <Button variant="ghost" size="sm">Tekrar dene</Button>
+                      </form>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Card>
 
       <SectionTitle count={upcoming.length}>Yaklaşan randevular</SectionTitle>

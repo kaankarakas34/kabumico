@@ -1,6 +1,7 @@
 // Arka plan işleri: Google ile eşitleme ve ziyaretçiye hatırlatma e-postası.
 // Sürekli açık sunucuda src/instrumentation.ts başlatır; Vercel'de /api/cron adresi tetikler.
 import { getDb, type Db } from './db.ts';
+import { deliverWebhooks, queueWebhook } from './webhooks.ts';
 import { appUrl, getEvent, googleConfigured, MAIL_SCOPE, sendMail, type Mail, type RemoteEvent } from './google.ts';
 
 const HOUR = 3_600_000;
@@ -33,6 +34,7 @@ export async function syncBookings(db: Db, fetchEvent: (ownerId: number, eventId
       await db.tx(async (query) => {
         await query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [row.id]);
         await query('UPDATE booking_hosts SET active = false WHERE booking_id = $1', [row.id]);
+        await queueWebhook(query, row.id, 'booking.cancelled');
       });
       changed++;
       continue;
@@ -54,6 +56,7 @@ export async function syncBookings(db: Db, fetchEvent: (ownerId: number, eventId
           // Google'da başka bir randevunun üstüne taşınmış. Saat Google'dan zaten dolu görünür.
           await query('UPDATE booking_hosts SET active = false WHERE booking_id = $1', [row.id]);
         }
+        await queueWebhook(query, row.id, 'booking.rescheduled');
       });
     try {
       await move(true);
@@ -138,13 +141,16 @@ const store = globalThis as unknown as { __jobs?: ReturnType<typeof setInterval>
 
 /** Eşitleme ve hatırlatmaları bir kez çalıştırır. Zaten çalışıyorsa veya Google ayarlı değilse atlar. */
 export async function runJobs() {
-  if (store.__jobsBusy || !googleConfigured()) return { skipped: true };
+  if (store.__jobsBusy) return { skipped: true };
   store.__jobsBusy = true;
   try {
     const db = await getDb();
+    // Webhook'lar Google'a bağlı değildir; Google kapalı olsa da bekleyenler gider.
+    const webhooks = await deliverWebhooks(db);
+    if (!googleConfigured()) return { skipped: true, webhooks };
     const changed = await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId));
     const sent = await sendReminders(db, (ownerId, mail) => sendMail(db, ownerId, mail));
-    return { skipped: false, changed, sent };
+    return { skipped: false, changed, sent, webhooks };
   } finally {
     store.__jobsBusy = false;
   }
