@@ -65,7 +65,7 @@ export function ThemeToggle() {
       type="button"
       aria-label="Açık veya koyu tema"
       title="Açık / koyu tema"
-      className={cn(button({ variant: 'outline', size: 'icon' }), 'absolute top-2 right-2 z-20 size-9 rounded-full')}
+      className={cn(button({ variant: 'outline', size: 'icon' }), 'absolute top-2 right-2 z-20 size-9 rounded-full in-data-embed:hidden')}
       onClick={toggleTheme}
     >
       {/* Hangi simgenin görüneceğini CSS belirler; sunucu ile tarayıcı farkı oluşmaz. */}

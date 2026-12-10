@@ -10,6 +10,9 @@ const sans = Space_Grotesk({ subsets: ['latin', 'latin-ext'], variable: '--font-
 const mono = Geist_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-mono' });
 const logo = Bitcount_Prop_Double({ subsets: ['latin'], variable: '--font-bitcount', adjustFontFallback: false });
 
+// Başka bir sitenin içinde açıldığında açık tema kullanılır ve sayfa yüksekliği dışarı bildirilir (globals.css: data-embed).
+const embedScript = `(function(){if(window.self===window.top)return;var d=document.documentElement;d.setAttribute("data-embed","");d.setAttribute("data-theme","light");addEventListener("DOMContentLoaded",function(){new ResizeObserver(function(){parent.postMessage({kabumiHeight:Math.ceil(document.body.getBoundingClientRect().height)},"*")}).observe(document.body)})})()`;
+
 export const metadata: Metadata = {
   title: 'kabumi.co',
   robots: { index: false, follow: false },
@@ -20,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="tr" className={`${sans.variable} ${mono.variable} ${logo.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: embedScript }} />
       </head>
       <body className="relative">
         <ThemeToggle />

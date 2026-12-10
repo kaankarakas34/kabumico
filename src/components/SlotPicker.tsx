@@ -1,7 +1,7 @@
 'use client';
 
 // İmza öğesi: soldaki siyah "bilet". Ziyaretçi seçtikçe tarih ve saat biletin üzerine basılır.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Globe } from 'lucide-react';
 import { button, cn, control, Field } from './ui.tsx';
 import { Digits } from './Digits.tsx';
@@ -46,6 +46,12 @@ export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, not
     const lastName = words.length > 1 ? words.pop()! : '';
     setKnown({ name: words.join(' '), lastName, email: given.get('eposta') ?? '' });
   }, []);
+
+  // Gömülü görünümde dış sayfa uzundur; saat seçilince form görünür yere getirilir.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (start !== null && document.documentElement.hasAttribute('data-embed')) panel.current?.scrollIntoView({ block: 'nearest' });
+  }, [start]);
 
   const byDay = useMemo(() => {
     const map = new Map<string, number[]>();
@@ -120,8 +126,8 @@ export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, not
   const canNext = slots.length > 0 && index(month) < index(new Date(slots[slots.length - 1]));
 
   return (
-    <div className="grid overflow-hidden rounded-3xl bg-paper shadow-card md:grid-cols-[300px_minmax(0,1fr)]">
-      <aside className={`flex flex-col gap-8 bg-lcd p-7 text-on-screen md:p-6 ${askGuest && choice ? 'justify-start' : 'justify-between'}`}>
+    <div className="grid overflow-hidden rounded-3xl bg-paper shadow-card in-data-embed:rounded-xl in-data-embed:shadow-none md:grid-cols-[300px_minmax(0,1fr)]">
+      <aside className={`flex flex-col gap-8 bg-lcd p-7 text-on-screen max-md:in-data-embed:order-last md:p-6 ${askGuest && choice ? 'justify-start' : 'justify-between'}`}>
         <div>{ticket}</div>
         {/* Saat kasası: üstte LIGHT ve NEXT düğmeleri, içeride tarih, yeşil çizgi ve büyük saat. */}
         <div className="mx-auto w-full max-w-sm">
@@ -168,7 +174,7 @@ export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, not
         </div>
       </aside>
 
-      <section className="min-h-[460px] p-5 sm:p-8">
+      <section ref={panel} className="min-h-[460px] p-5 sm:p-8">
         {notice}
         {!slots.length ? (
           <div className="flex h-full min-h-80 flex-col items-center justify-center text-center">

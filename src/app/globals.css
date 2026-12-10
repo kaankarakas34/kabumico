@@ -343,3 +343,7 @@ select:not([multiple]):hover, select:not([multiple]):focus { background-color: #
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   ::picker(select), select option { transition: none !important; }
 }
+
+/* Başka bir sitenin içinde: sayfa boşluğu yok, yükseklik içeriğe göre. */
+html[data-embed] body { background: var(--paper); }
+html[data-embed] main { min-height: 0; max-width: none; padding: 0; }
