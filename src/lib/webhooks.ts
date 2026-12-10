@@ -174,9 +174,12 @@ export async function deliverWebhooks(db: Db, post: Post = (...args) => transpor
     const attempts = event.attempts + 1;
     try {
       if (!company?.webhook_url) throw new Error('Webhook adresi tanımlı değil.');
+      // Damga her olayda, durum okunmadan hemen önce alınır: alıcı sent_at ile eskiyi ayıklar,
+      // yavaş bir grubun başlangıç saati yeni durumu eski göstermesin.
+      const sentAt = Math.max(now, Date.now());
       const data = await bookingPayload(db, event.booking_id);
       if (!data) throw new Error('Randevu bulunamadı.');
-      await send(company as any, event.id, event.kind, data, post, now);
+      await send(company as any, event.id, event.kind, data, post, sentAt);
       await db.query('UPDATE webhook_events SET delivered_at = $2, attempts = $3, last_error = NULL WHERE id = $1', [event.id, new Date(now), attempts]);
       delivered++;
     } catch (error) {
