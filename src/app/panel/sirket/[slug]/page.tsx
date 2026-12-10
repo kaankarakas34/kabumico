@@ -13,6 +13,26 @@ import { Avatar, Badge, Button, button, Card, cn, control, Empty, Field, PageTit
 
 export const dynamic = 'force-dynamic';
 
+// Webhook adresi şirketin dışına istek attırdığı için yalnızca süper admin değiştirir.
+// Bileşenin dışında durmalı: 'use server' işlemleri içeriden bir fonksiyonu taşıyamaz.
+async function hookAction(
+  slug: string,
+  form: FormData,
+  work: (ctx: Awaited<ReturnType<typeof requireCompanyAdmin>>, form: FormData) => Promise<string>,
+) {
+  const here = `/panel/sirket/${slug}`;
+  const ctx = await requireCompanyAdmin(slug);
+  if (!isSuperAdmin(ctx.user)) redirect(withMessage(here, 'hata', 'Bu işlem yalnızca sistem yöneticisine açıktır.'));
+  let target: string;
+  try {
+    target = withMessage(here, 'tamam', await work(ctx, form));
+  } catch (error) {
+    if (!(error instanceof InputError)) throw error;
+    target = withMessage(here, 'hata', error.message);
+  }
+  redirect(target);
+}
+
 export default async function CompanyAdmin(props: {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ hata?: string; tamam?: string }>;
@@ -115,50 +135,36 @@ export default async function CompanyAdmin(props: {
     redirect(withMessage(here, 'tamam', 'Dağıtım ayarı kaydedildi.'));
   }
 
-  // Webhook adresi şirketin dışına istek attırdığı için yalnızca süper admin değiştirir.
-  async function hookAction(work: (ctx: Awaited<ReturnType<typeof requireCompanyAdmin>>, form: FormData) => Promise<string>, form: FormData) {
-    const ctx = await requireCompanyAdmin(slug);
-    if (!isSuperAdmin(ctx.user)) redirect(withMessage(here, 'hata', 'Bu işlem yalnızca sistem yöneticisine açıktır.'));
-    let target: string;
-    try {
-      target = withMessage(here, 'tamam', await work(ctx, form));
-    } catch (error) {
-      if (!(error instanceof InputError)) throw error;
-      target = withMessage(here, 'hata', error.message);
-    }
-    redirect(target);
-  }
-
   async function saveHook(form: FormData) {
     'use server';
-    await hookAction(async (ctx, f) => {
+    await hookAction(slug, form, async (ctx, f) => {
       await saveWebhook(ctx.db, ctx.company.id, String(f.get('url') ?? ''));
       return String(f.get('url') ?? '').trim() ? 'Webhook kaydedildi.' : 'Webhook kapatıldı.';
-    }, form);
+    });
   }
 
   async function pingHook(form: FormData) {
     'use server';
-    await hookAction(async (ctx) => {
+    await hookAction(slug, form, async (ctx) => {
       await sendPing(ctx.db, ctx.company.id);
       return 'Test gönderildi, alıcı 2xx ile cevap verdi.';
-    }, form);
+    });
   }
 
   async function rotateHook(form: FormData) {
     'use server';
-    await hookAction(async (ctx) => {
+    await hookAction(slug, form, async (ctx) => {
       await rotateWebhookSecret(ctx.db, ctx.company.id);
       return 'Yeni anahtar üretildi. Alıcı tarafta da güncelleyin.';
-    }, form);
+    });
   }
 
   async function retryHook(form: FormData) {
     'use server';
-    await hookAction(async (ctx, f) => {
+    await hookAction(slug, form, async (ctx, f) => {
       await retryWebhook(ctx.db, ctx.company.id, Number(f.get('eventId')));
       return 'Olay yeniden denenecek.';
-    }, form);
+    });
   }
 
   async function saveQuestions(form: FormData) {
