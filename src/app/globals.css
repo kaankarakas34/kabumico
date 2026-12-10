@@ -345,5 +345,7 @@ select:not([multiple]):hover, select:not([multiple]):focus { background-color: #
 }
 
 /* Başka bir sitenin içinde: sayfa boşluğu yok, yükseklik içeriğe göre. */
+/* Yüksekliği dış sayfa verir; içeride ikinci bir kaydırma çubuğu çıkmasın. */
+html[data-embed] { overflow: hidden; }
 html[data-embed] body { background: var(--paper); }
 html[data-embed] main { min-height: 0; max-width: none; padding: 0; }
