@@ -153,6 +153,9 @@ ALTER TABLE bookings ADD COLUMN IF NOT EXISTS google_account text;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminded_day_at timestamptz;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminded_hour_at timestamptz;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS moved_at timestamptz;
+-- WhatsApp yalnızca formda izin verene, formda yazdığı numaraya gider.
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS guest_phone text NOT NULL DEFAULT '';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS whatsapp_ok_at timestamptz;
 -- CRM: görüşmeye gelindi mi, görüşme notu.
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS attendance text CHECK (attendance IN ('geldi','gelmedi'));
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS outcome_note text NOT NULL DEFAULT '';

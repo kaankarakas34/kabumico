@@ -1,8 +1,9 @@
-// Ziyaretçiye giden bildirim e-postaları (gönderici: mailer.ts).
+// Ziyaretçiye giden bildirimler: e-posta (mailer.ts) ve izin verdiyse WhatsApp (whatsapp.ts).
 // Bildirim hatası randevuyu hiçbir zaman bozmaz.
 import type { Db } from './db.ts';
 import { appUrl } from './google.ts';
 import { sendBookingMail, smtpConfigured, type Mail } from './mailer.ts';
+import { sendWhatsapp, toWhatsappNumber, whatsappConfigured } from './whatsapp.ts';
 import { googleCalendarUrl, type CalendarEntry } from './calendarLinks.ts';
 
 export type Notice = 'confirmed' | 'moved' | 'cancelled' | 'day' | 'soon';
@@ -15,7 +16,7 @@ const NOTICE = {
   soon: { subject: 'Görüşmeniz birazdan', intro: (c: string) => `${c} ile görüşmeniz yaklaşık yarım saat sonra.` },
 } as const;
 
-export const NOTICE_COLUMNS = `b.id, b.token, b.starts_at, b.ends_at, b.guest_name, b.guest_email, b.meet_url,
+export const NOTICE_COLUMNS = `b.id, b.token, b.starts_at, b.ends_at, b.guest_name, b.guest_email, b.guest_phone, b.whatsapp_ok_at, b.meet_url,
   b.google_owner_id, t.name AS type_name, t.location_detail, co.name AS company_name, co.timezone,
   (SELECT string_agg(u.name, ', ' ORDER BY u.name) FROM booking_hosts h JOIN users u ON u.id = h.user_id
     WHERE h.booking_id = b.id) AS host_names`;
@@ -67,14 +68,35 @@ const mailFor = (row: any, notice: Notice, date: string, clock: string, lines: s
   text: lines.join('\n'),
 });
 
+/** Onaylı WhatsApp şablonunun {{1}}..{{5}} alanları. Alanlarda satır sonu olamaz. */
+export function whatsappParams(row: any, base: string): string[] {
+  const { date, clock } = when(row);
+  // Form herkese açık: ad alanına yazılan bağlantı bizim numaramızdan gönderilmesin.
+  const name = String(row.guest_name).replace(/\S*(:\/\/|www\.|\.[a-z]{2,}\/)\S*/gi, '').trim() || 'değerli konuğumuz';
+  return [
+    name,
+    row.company_name,
+    `${date} saat ${clock}`,
+    row.meet_url || row.location_detail || 'ayrıca iletilecek',
+    manageUrl(row, base) || row.company_name,
+  ].map((value) => String(value).replace(/\s+/g, ' ').slice(0, 300));
+}
+
+/** İzin verilmemişse veya numara geçersizse null. İptal bildirimi şablona uymadığı için yalnızca e-postayla gider. */
+export const whatsappTarget = (row: any, notice: Notice) =>
+  channels.whatsappReady() && row.whatsapp_ok_at && notice !== 'cancelled' ? toWhatsappNumber(row.guest_phone) : null;
+
 /** Testlerde gerçek ağ yerine bunlar değiştirilir. */
 export const channels = {
   mailReady: smtpConfigured,
   mail: sendBookingMail,
+  whatsappReady: whatsappConfigured,
+  whatsapp: sendWhatsapp,
 };
 
-/** Randevu alındığında veya ertelendiğinde. E-posta gittiyse true. */
-export async function notifyBooking(db: Db, bookingId: number, notice: Notice, base = appUrl()): Promise<boolean> {
+/** Randevu alındığında, ertelendiğinde veya iptal edildiğinde. Hangisinin gittiğini döndürür. */
+export async function notifyBooking(db: Db, bookingId: number, notice: Notice, base = appUrl()) {
+  const sent = { mail: false, whatsapp: false };
   try {
     const [row] = await db.query(
       `SELECT ${NOTICE_COLUMNS}
@@ -84,11 +106,22 @@ export async function notifyBooking(db: Db, bookingId: number, notice: Notice, b
         WHERE b.id = $1`,
       [bookingId],
     );
-    if (!channels.mailReady() || !row?.guest_email) return false;
-    await channels.mail(bookingMail(row, base, notice));
-    return true;
+    if (!row) return sent;
+    const attempt = async (kind: keyof typeof sent, send: () => Promise<void>) => {
+      try {
+        await send();
+        sent[kind] = true;
+      } catch (error) {
+        console.error(`Bildirim gönderilemedi (${kind}, randevu ${bookingId}):`, (error as Error).message);
+      }
+    };
+    const phone = whatsappTarget(row, notice);
+    await Promise.all([
+      channels.mailReady() && row.guest_email ? attempt('mail', () => channels.mail(bookingMail(row, base, notice))) : null,
+      phone ? attempt('whatsapp', () => channels.whatsapp(phone, whatsappParams(row, base))) : null,
+    ]);
   } catch (error) {
-    console.error(`E-posta gönderilemedi (randevu ${bookingId}):`, (error as Error).message);
-    return false;
+    console.error(`Bildirim hazırlanamadı (randevu ${bookingId}):`, (error as Error).message);
   }
+  return sent;
 }

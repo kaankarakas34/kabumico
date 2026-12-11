@@ -174,6 +174,7 @@ export type Guest = {
   answers?: { question: string; answer: string }[];
   privacyAck?: boolean;
   marketingConsent?: boolean;
+  whatsappOk?: boolean;
 };
 
 const fullName = (guest: Guest) => [guest.name, guest.lastName].filter(Boolean).join(' ');
@@ -195,6 +196,7 @@ export function validateGuest(guest: Guest): Guest {
     answers: guest.answers ?? [],
     privacyAck: guest.privacyAck === true,
     marketingConsent: guest.marketingConsent === true,
+    whatsappOk: guest.whatsappOk === true,
   };
 }
 
@@ -202,7 +204,7 @@ export async function createBooking(
   db: Db,
   calendar: CalendarPort | null,
   input: { type: EventType; start: number; guest: Guest; personId?: number; now?: number },
-): Promise<{ token: string; syncFailed: boolean; mailSent: boolean }> {
+): Promise<{ token: string; syncFailed: boolean; sent: { mail: boolean; whatsapp: boolean } }> {
   const { type, start } = input;
   const guest = validateGuest(input.guest);
   const now = input.now ?? Date.now();
@@ -227,8 +229,8 @@ export async function createBooking(
 
   const synced = await pushToCalendar(db, calendar, created, type, guest, start, end, token);
   await flushWebhooks(db);
-  const mailSent = await notifyBooking(db, created.bookingId, 'confirmed');
-  return { token, syncFailed: !synced, mailSent };
+  const sent = await notifyBooking(db, created.bookingId, 'confirmed');
+  return { token, syncFailed: !synced, sent };
 }
 
 /** Kontağı, randevuyu ve kişilerin dolu saatini yazar. İşlem (tx) içinde çağrılır. */
@@ -256,11 +258,11 @@ async function insertBooking(
   }
   const [booking] = await query(
     `INSERT INTO bookings (company_id, event_type_id, token, starts_at, ends_at, guest_name, guest_email, guest_note,
-       contact_id, answers, privacy_ack_at, consent_at, consent_text)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+       contact_id, answers, privacy_ack_at, consent_at, consent_text, guest_phone, whatsapp_ok_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
     [type.company_id, type.id, token, new Date(start), new Date(end), fullName(guest), guest.email, guest.note,
       contact.id, JSON.stringify(guest.answers), guest.privacyAck ? new Date() : null,
-      guest.marketingConsent ? new Date() : null, consentText],
+      guest.marketingConsent ? new Date() : null, consentText, guest.phone ?? '', guest.whatsappOk ? new Date() : null],
   );
   for (const userId of hostIds) {
     await query(`INSERT INTO booking_hosts (booking_id, user_id, during) VALUES ($1,$2,tstzrange($3,$4))`, [

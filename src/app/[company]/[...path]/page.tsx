@@ -7,6 +7,7 @@ import { calendarPort, rateLimited, withMessage } from '../../../lib/server.ts';
 import { SlotPicker } from '../../../components/SlotPicker.tsx';
 import { Message } from '../../../components/Message.tsx';
 import { guestFromForm, type Question } from '../../../lib/guest.ts';
+import { whatsappConfigured } from '../../../lib/whatsapp.ts';
 import { PersonPicker } from '../../../components/PersonPicker.tsx';
 import { CombinedBooking } from '../../../components/CombinedBooking.tsx';
 
@@ -83,7 +84,7 @@ export default async function BookingPage(props: {
         start: Number(form.get('start')),
         guest: guestFromForm(form, fresh.type.questions),
       });
-      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}${result.mailSent ? '&posta=1' : ''}`;
+      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}${result.sent.mail ? '&posta=1' : ''}${result.sent.whatsapp ? '&wa=1' : ''}`;
     } catch (error) {
       if (!(error instanceof BookingError)) throw error;
       target = withMessage(here, 'hata', error.message);
@@ -103,6 +104,7 @@ export default async function BookingPage(props: {
         questions={type.questions}
         privacyHref={`/${(await props.params).company}/aydinlatma`}
         consentHref={`/${(await props.params).company}/acik-riza`}
+        askWhatsapp={whatsappConfigured()}
         submitLabel="Randevuyu onayla"
         notice={<Message hata={hata} />}
         ticket={

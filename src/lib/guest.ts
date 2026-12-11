@@ -42,5 +42,6 @@ export function guestFromForm(form: FormData, questions: Question[]) {
     privacyAck: true,
     // Açık rıza isteğe bağlıdır: işaretlenmemesi randevuyu engellemez.
     marketingConsent: form.get('riza') === 'on',
+    whatsappOk: form.get('whatsapp') === 'on',
   };
 }

@@ -30,7 +30,7 @@ Randevunuzu oluşturmak, ertelemek veya iptal etmek; takvim daveti ve görüşme
 Verileriniz bu internet sitesindeki randevu formu ile elektronik ortamda toplanır. KVKK m.5/2-c (sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması) ve m.5/2-f (temel hak ve özgürlüklerinize zarar vermemek kaydıyla meşru menfaat) hukuki sebeplerine dayanılarak işlenir. Duyuru ve tanıtım iletileri yalnızca açık rızanıza (m.5/1) dayanır.
 
 5. Aktarım
-Takvim daveti ve görüntülü görüşme için adınız, e-posta adresiniz ve notunuz Google (Google Takvim ve Google Meet) hizmetlerine aktarılır; bu hizmetlerin sunucuları yurt dışında bulunabilir. Yurt dışı aktarımın dayanağı: [yurt dışı aktarım dayanağı]. Veriler ayrıca barındırma hizmeti aldığımız [barındırma sağlayıcısı ve ülkesi] ile ve yasal zorunluluk halinde yetkili kamu kurumlarıyla paylaşılabilir.
+Takvim daveti ve görüntülü görüşme için adınız, e-posta adresiniz ve notunuz Google (Google Takvim ve Google Meet) hizmetlerine aktarılır; bu hizmetlerin sunucuları yurt dışında bulunabilir. Yurt dışı aktarımın dayanağı: [yurt dışı aktarım dayanağı]. WhatsApp bildirimine izin verirseniz adınız ve telefon numaranız WhatsApp (Meta) ve mesaj sağlayıcısına (Kapso) aktarılır. Veriler ayrıca barındırma hizmeti aldığımız [barındırma sağlayıcısı ve ülkesi] ile ve yasal zorunluluk halinde yetkili kamu kurumlarıyla paylaşılabilir.
 
 6. Saklama süresi
 Verileriniz [saklama süresi] boyunca saklanır; süre sonunda veya işleme sebebi ortadan kalktığında silinir, yok edilir veya anonim hale getirilir.

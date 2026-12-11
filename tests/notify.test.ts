@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingMail } from '../src/lib/notify.ts';
+import { bookingMail, channels, whatsappParams, whatsappTarget } from '../src/lib/notify.ts';
+import { toWhatsappNumber, whatsappRequest } from '../src/lib/whatsapp.ts';
 import { icsFile, outlookCalendarUrl, yahooCalendarUrl } from '../src/lib/calendarLinks.ts';
 
 const row = {
@@ -35,4 +36,27 @@ test('takvim dosyası saatleri UTC yazar', () => {
   const entry = { ...row, title: 'E4N: Tanışma' };
   assert.match(outlookCalendarUrl(entry), /^https:\/\/outlook\.live\.com\/.*subject=E4N%3A%20Tan/);
   assert.match(yahooCalendarUrl(entry), /st=20261217T083000Z/);
+});
+
+test('WhatsApp numarası, şablon alanları ve izin', () => {
+  assert.equal(toWhatsappNumber('0532 123 45 67'), '905321234567');
+  assert.equal(toWhatsappNumber('+49 151 2345678'), '491512345678');
+  assert.equal(toWhatsappNumber('123 45 67'), null);
+  assert.equal(whatsappParams({ ...row, guest_name: 'Ayşe www.kotu.example/x' }, 'https://kabumi.co')[0], 'Ayşe');
+  const ready = channels.whatsappReady;
+  channels.whatsappReady = () => true;
+  const guest = { guest_phone: '05321234567', whatsapp_ok_at: new Date() };
+  assert.equal(whatsappTarget(guest, 'confirmed'), '905321234567');
+  assert.equal(whatsappTarget({ ...guest, whatsapp_ok_at: null }, 'confirmed'), null);
+  assert.equal(whatsappTarget(guest, 'cancelled'), null);
+  channels.whatsappReady = ready;
+});
+
+test('Kapso anahtarı varsa Kapso, yoksa Meta adresi kullanılır', () => {
+  process.env.WHATSAPP_PHONE_NUMBER_ID = '42';
+  process.env.KAPSO_API_KEY = 'deneme';
+  assert.equal(whatsappRequest('905321234567', ['a']).url, 'https://api.kapso.ai/meta/whatsapp/v24.0/42/messages');
+  delete process.env.KAPSO_API_KEY;
+  assert.equal(whatsappRequest('905321234567', ['a']).url, 'https://graph.facebook.com/v24.0/42/messages');
+  delete process.env.WHATSAPP_PHONE_NUMBER_ID;
 });

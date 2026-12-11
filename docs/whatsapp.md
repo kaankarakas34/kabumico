@@ -1,0 +1,20 @@
+# WhatsApp bildirimi
+
+Formda "WhatsApp'tan bana bildir" kutusunu işaretleyen ziyaretçiye; randevu alındığında, ertelendiğinde,
+görüşmeden 1 gün ve 30 dakika önce şablon mesaj gider. Kutu yalnızca aşağıdaki ayarlar varsa görünür. Aşağıdaki ortam değişkenleri yoksa WhatsApp kapalıdır, e-posta yine gider.
+
+## Gerekenler
+1. WhatsApp'a bağlı bir işletme numarası: Kapso (ücretsiz plan) veya doğrudan Meta WhatsApp Cloud API.
+2. Meta'nın onayladığı **UTILITY** şablonu. Ad: `randevu_bilgisi`, dil: Türkçe (`tr`), gövde:
+
+```text
+Merhaba {{1}}, {{2}} ile görüşmeniz {{3}}. Görüşme saatinde bu bağlantıdan katılacaksınız: {{4}} Takvime eklemek, ertelemek veya iptal etmek için {{5}} adresini açabilirsiniz.
+```
+
+Örnek değerler: Ayşe · E4N · 17 Aralık 2026 Perşembe saat 11:30 · https://meet.google.com/abc-defg-hij · https://kabumi.co/randevu/ornek
+
+3. Vercel ortam değişkenleri:
+   - `WHATSAPP_PHONE_NUMBER_ID`
+   - `KAPSO_API_KEY` (Kapso ile) **veya** `WHATSAPP_TOKEN` (doğrudan Meta ile)
+
+Mesaj ücretini Meta, teslim edilen şablon başına alır.

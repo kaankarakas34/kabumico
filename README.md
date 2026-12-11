@@ -41,6 +41,7 @@ Google ayarlandıktan sonra takvimini bağlamayan kişiye randevu alınamaz.
 
 ## Hatırlatma, eşitleme, diğer takvimler
 - Google Cloud'da şu izin de eklenmelidir: `calendar.calendarlist.readonly`. Daha önce bağlananlar panelden "İzinleri güncelle" demelidir.
+- WhatsApp bildirimi isteğe bağlıdır, yalnızca formda izin verene gider: [docs/whatsapp.md](docs/whatsapp.md).
 - Randevu alınınca, ertelenince ve iptal edilince ziyaretçiye `randevu@kabumi.co` kutusundan e-posta gider (katılım
   linki ve takvime ekleme bağlantılarıyla). Bunun için `SMTP_PASS` gerekir; yoksa e-posta gönderilmez. Google ve takvim
   sahibinin kişisel adresi ziyaretçiye e-posta atmaz. Görüşmeden 1 gün ve 30 dakika önce hatırlatılır. Randevu o süreden kısa zaman kala

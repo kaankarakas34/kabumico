@@ -32,7 +32,7 @@ async function load(token: string) {
 
 export default async function ManagePage(props: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ yeni?: string; davet?: string; posta?: string; ertele?: string; hata?: string; tamam?: string }>;
+  searchParams: Promise<{ yeni?: string; davet?: string; posta?: string; wa?: string; ertele?: string; hata?: string; tamam?: string }>;
 }) {
   const { token } = await props.params;
   const query = await props.searchParams;
@@ -181,13 +181,15 @@ export default async function ManagePage(props: {
           )}
           {query.yeni && upcoming && mailed && (
             <p className="mt-4 rounded-xl bg-wash p-3 text-sm">
-              Randevu bilgileri <strong>{booking.guest_email}</strong> adresine gönderildi.
+              Randevu bilgileri <strong>{booking.guest_email}</strong> adresine gönderildi{query.wa === '1' ? ' ve WhatsApp’tan iletildi' : ''}.
               E-posta gelmediyse spam (gereksiz) klasörünü kontrol ediniz.
             </p>
           )}
           {query.yeni && upcoming && !mailed && (
             <p className="mt-4 rounded-xl bg-wash p-3 text-sm">
-              Randevu kaydedildi ancak e-posta gönderilemedi. Bu sayfadaki linki ve takvim düğmelerini kullanın.
+              {query.wa === '1'
+                ? 'Randevu bilgileri WhatsApp’tan iletildi. E-posta gönderilemedi.'
+                : 'Randevu kaydedildi ancak e-posta gönderilemedi. Bu sayfadaki linki ve takvim düğmelerini kullanın.'}
             </p>
           )}
           {query.yeni && <Booked />}

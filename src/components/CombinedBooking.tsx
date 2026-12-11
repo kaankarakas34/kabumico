@@ -8,6 +8,7 @@ import { calendarPort, rateLimited, withMessage } from '../lib/server.ts';
 import { SlotPicker, type Choice } from './SlotPicker.tsx';
 import { Message } from './Message.tsx';
 import { guestFromForm, type Question } from '../lib/guest.ts';
+import { whatsappConfigured } from '../lib/whatsapp.ts';
 import { PersonPicker } from './PersonPicker.tsx';
 
 const LOCATION = { meet: 'Google Meet', phone: 'Telefon', address: 'Yüz yüze' } as const;
@@ -125,7 +126,7 @@ export async function CombinedBooking({
         start: Number(form.get('start')),
         guest: guestFromForm(form, fresh.company.questions),
       });
-      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}${result.mailSent ? '&posta=1' : ''}`;
+      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}${result.sent.mail ? '&posta=1' : ''}${result.sent.whatsapp ? '&wa=1' : ''}`;
     } catch (cause) {
       if (!(cause instanceof BookingError)) throw cause;
       target = withMessage(here, 'hata', cause.message);
@@ -144,6 +145,7 @@ export async function CombinedBooking({
         questions={company.questions}
         privacyHref={`/${companySlug}/aydinlatma`}
         consentHref={`/${companySlug}/acik-riza`}
+        askWhatsapp={whatsappConfigured()}
         submitLabel="Randevuyu onayla"
         notice={<Message hata={error} />}
         ticket={
