@@ -47,7 +47,7 @@ export function bookingMail(row: any, base: string, notice: Notice): Mail {
   else if (row.location_detail) lines.push('', row.location_detail);
   if (notice === 'confirmed' || notice === 'moved') {
     lines.push('', "Google Takvim'e ekleyin:", googleCalendarUrl(entry(row)));
-    if (manageUrl(row, base)) lines.push('', 'Apple Takvim veya Outlook için:', `${manageUrl(row, base)}/ics`);
+    if (manageUrl(row, base)) lines.push('', 'Apple Takvim, Outlook ve diğer takvimler için:', `${manageUrl(row, base)}/ics`);
   }
   if (manageUrl(row, base)) lines.push('', 'Ertelemek veya iptal etmek için:', manageUrl(row, base));
   lines.push('', row.company_name);

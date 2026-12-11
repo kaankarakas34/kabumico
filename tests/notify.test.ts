@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bookingMail } from '../src/lib/notify.ts';
-import { icsFile } from '../src/lib/calendarLinks.ts';
+import { icsFile, outlookCalendarUrl, yahooCalendarUrl } from '../src/lib/calendarLinks.ts';
 
 const row = {
   token: 'a'.repeat(32),
@@ -28,4 +28,9 @@ test('takvim dosyası saatleri UTC yazar', () => {
   const file = icsFile({ ...row, title: 'E4N: Tanışma' });
   assert.match(file, /DTSTART:20261217T083000Z/);
   assert.match(file, /DTEND:20261217T090000Z/);
+  assert.match(file, /TRIGGER:-P1D/);
+  assert.match(file, /TRIGGER:-PT30M/);
+  const entry = { ...row, title: 'E4N: Tanışma' };
+  assert.match(outlookCalendarUrl(entry), /^https:\/\/outlook\.live\.com\/.*subject=E4N%3A%20Tan/);
+  assert.match(yahooCalendarUrl(entry), /st=20261217T083000Z/);
 });

@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { CalendarClock, Check, Video, X } from 'lucide-react';
 import { Button, button, Card } from '../../../components/ui.tsx';
 import { Booked } from '../../../components/client.tsx';
-import { googleCalendarUrl } from '../../../lib/calendarLinks.ts';
+import { googleCalendarUrl, outlookCalendarUrl, yahooCalendarUrl } from '../../../lib/calendarLinks.ts';
 import { getDb } from '../../../lib/db.ts';
 import { BookingError, cancelBooking, effectiveMode, listSlots, rescheduleBooking, type EventType } from '../../../lib/booking.ts';
 import { calendarPort, rateLimited, withMessage } from '../../../lib/server.ts';
@@ -132,6 +132,8 @@ export default async function ManagePage(props: {
   const joinable = booking.status === 'confirmed' && Boolean(booking.meet_url) && Date.now() < new Date(booking.ends_at).getTime();
   const mailed = query.posta === '1' || Boolean(booking.google_event_id);
 
+  const entry = { ...booking, title: `${booking.company_name}: ${type.name}`, location_detail: type.location_detail };
+
   const Mark = booking.status === 'cancelled' ? X : upcoming ? Check : CalendarClock;
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center px-4 py-12">
@@ -158,12 +160,23 @@ export default async function ManagePage(props: {
             </p>
           )}
           {upcoming && (
-            <div className="mt-4 grid gap-2">
-              <a className={`${button()} w-full`} target="_blank" rel="noreferrer"
-                href={googleCalendarUrl({ ...booking, title: `${booking.company_name}: ${type.name}`, location_detail: type.location_detail })}>
-                <CalendarClock /> Google Takvim’e ekle
-              </a>
-              <a className={`${button({ variant: 'outline' })} w-full`} href={`${here}/ics`} target="_blank">Apple / Outlook takvimine ekle</a>
+            <div className="mt-5">
+              <p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> Takvime ekle</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {[
+                  ['Google', googleCalendarUrl(entry)],
+                  ['Apple', `${here}/ics`],
+                  ['Outlook', outlookCalendarUrl(entry)],
+                  ['Yahoo', yahooCalendarUrl(entry)],
+                ].map(([label, href]) => (
+                  <a key={label} className={button({ variant: 'outline' })} href={href} target="_blank" rel="noreferrer">{label}</a>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-ink-3">
+                <a className="underline" href={outlookCalendarUrl(entry, 'outlook.office.com')} target="_blank" rel="noreferrer">Outlook iş hesabı</a>
+                {' · '}
+                <a className="underline" href={`${here}/ics`} target="_blank">Diğer takvimler (.ics dosyası)</a>
+              </p>
             </div>
           )}
           {query.yeni && upcoming && mailed && (
