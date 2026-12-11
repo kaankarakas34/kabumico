@@ -7,6 +7,7 @@ import { BookingError, createManualBooking, type CalendarPort, type EventType } 
 import { setOutcome } from '../src/lib/crm.ts';
 import type { RemoteEvent } from '../src/lib/google.ts';
 import type { Mail } from '../src/lib/mailer.ts';
+import { channels } from '../src/lib/notify.ts';
 import { purgeWhatsappNumbers, sendReminders, syncBookings } from '../src/lib/jobs.ts';
 import { cancelTeamBooking, manualChoices, teamWeek } from '../src/lib/team.ts';
 
@@ -165,4 +166,18 @@ test('WhatsApp numarası görüşme bitince, iptalde veya izin yoksa silinir', a
   await purgeWhatsappNumbers({ query: async (q: string) => (sql.push(q), []) } as unknown as Db);
   const db = await openMemoryDb();
   await db.query(sql[0], [new Date()]); // sorgu şemayla uyuşuyor
+});
+
+test('izin verene görüşmeden 30 dakika önce WhatsApp da gider, bir kez', async () => {
+  const row = await book(at(600));
+  await db.query("UPDATE bookings SET guest_phone = '05321234567', whatsapp_ok_at = now() WHERE id = $1", [row.id]);
+  const to: string[] = [];
+  const { whatsappReady, whatsapp } = channels;
+  channels.whatsappReady = () => true;
+  channels.whatsapp = async (phone: string) => void to.push(phone);
+  const soon = at(600) - 29 * 60_000;
+  await sendReminders(db, async () => {}, soon, 'https://kabumi.example');
+  await sendReminders(db, async () => {}, soon + 60_000, 'https://kabumi.example');
+  Object.assign(channels, { whatsappReady, whatsapp });
+  assert.deepEqual(to, ['905321234567']);
 });
