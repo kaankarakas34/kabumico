@@ -83,7 +83,7 @@ export default async function BookingPage(props: {
         start: Number(form.get('start')),
         guest: guestFromForm(form, fresh.type.questions),
       });
-      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}`;
+      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}${result.mailSent ? '&posta=1' : ''}`;
     } catch (error) {
       if (!(error instanceof BookingError)) throw error;
       target = withMessage(here, 'hata', error.message);

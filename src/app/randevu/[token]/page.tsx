@@ -2,6 +2,8 @@
 import { notFound, redirect } from 'next/navigation';
 import { CalendarClock, Check, Video, X } from 'lucide-react';
 import { Button, button, Card } from '../../../components/ui.tsx';
+import { Booked } from '../../../components/client.tsx';
+import { googleCalendarUrl } from '../../../lib/calendarLinks.ts';
 import { getDb } from '../../../lib/db.ts';
 import { BookingError, cancelBooking, effectiveMode, listSlots, rescheduleBooking, type EventType } from '../../../lib/booking.ts';
 import { calendarPort, rateLimited, withMessage } from '../../../lib/server.ts';
@@ -30,7 +32,7 @@ async function load(token: string) {
 
 export default async function ManagePage(props: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ yeni?: string; davet?: string; ertele?: string; hata?: string; tamam?: string }>;
+  searchParams: Promise<{ yeni?: string; davet?: string; posta?: string; ertele?: string; hata?: string; tamam?: string }>;
 }) {
   const { token } = await props.params;
   const query = await props.searchParams;
@@ -125,6 +127,11 @@ export default async function ManagePage(props: {
     );
   }
 
+  // Katıl düğmesi görüşmeye 15 dakika kala açılır; öncesinde link saatiyle birlikte gösterilir.
+  const live = upcoming ? starts.getTime() - Date.now() <= 15 * 60_000 : Date.now() < new Date(booking.ends_at).getTime();
+  const joinable = booking.status === 'confirmed' && Boolean(booking.meet_url) && Date.now() < new Date(booking.ends_at).getTime();
+  const mailed = query.posta === '1' || Boolean(booking.google_event_id);
+
   const Mark = booking.status === 'cancelled' ? X : upcoming ? Check : CalendarClock;
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center px-4 py-12">
@@ -141,12 +148,36 @@ export default async function ManagePage(props: {
           {details}
           <p className="mt-3 text-sm text-ink-2">{hosts.map((h) => h.name).join(', ')}</p>
           {type.location_kind !== 'meet' && type.location_detail && <p className="mt-1 text-sm">{type.location_detail}</p>}
-          {booking.meet_url && upcoming && (
-            <a className={`${button()} mt-4 w-full`} href={booking.meet_url}><Video /> Google Meet'e katıl</a>
+          {joinable && live && (
+            <a className={`${button()} mt-4 w-full`} href={booking.meet_url} target="_blank" rel="noreferrer"><Video /> Google Meet'e katıl</a>
           )}
-          {query.yeni && query.davet === '0' && (
-            <p className="mt-4 rounded-xl bg-wash p-3 text-sm">Randevu kaydedildi ancak takvim daveti gönderilemedi. Ekibimiz sizinle iletişime geçecek.</p>
+          {joinable && !live && (
+            <p className="mt-4 text-sm">
+              {date}, saat {clock}’de bu linkten katılacaksınız:{' '}
+              <a className="break-all font-semibold underline" href={booking.meet_url} target="_blank" rel="noreferrer">{booking.meet_url}</a>
+            </p>
           )}
+          {upcoming && (
+            <div className="mt-4 grid gap-2">
+              <a className={`${button()} w-full`} target="_blank" rel="noreferrer"
+                href={googleCalendarUrl({ ...booking, title: `${booking.company_name}: ${type.name}`, location_detail: type.location_detail })}>
+                <CalendarClock /> Google Takvim’e ekle
+              </a>
+              <a className={`${button({ variant: 'outline' })} w-full`} href={`${here}/ics`} target="_blank">Apple / Outlook takvimine ekle</a>
+            </div>
+          )}
+          {query.yeni && upcoming && mailed && (
+            <p className="mt-4 rounded-xl bg-wash p-3 text-sm">
+              Randevu bilgileri <strong>{booking.guest_email}</strong> adresine gönderildi.
+              E-posta gelmediyse spam (gereksiz) klasörünü kontrol ediniz.
+            </p>
+          )}
+          {query.yeni && upcoming && !mailed && (
+            <p className="mt-4 rounded-xl bg-wash p-3 text-sm">
+              Randevu kaydedildi ancak e-posta gönderilemedi. Bu sayfadaki linki ve takvim düğmelerini kullanın.
+            </p>
+          )}
+          {query.yeni && <Booked />}
         </div>
         {upcoming && (
           <form action={cancel} className="grid grid-cols-2 gap-2 border-t border-line p-4">

@@ -3,6 +3,7 @@
 import { getDb, type Db } from './db.ts';
 import { deliverWebhooks, queueWebhook } from './webhooks.ts';
 import { appUrl, getEvent, googleConfigured, MAIL_SCOPE, sendMail, type Mail, type RemoteEvent } from './google.ts';
+import { bookingMail, NOTICE_COLUMNS } from './notify.ts';
 
 const HOUR = 3_600_000;
 
@@ -69,34 +70,14 @@ export async function syncBookings(db: Db, fetchEvent: (ownerId: number, eventId
   return changed;
 }
 
-export function reminderMail(row: any, base: string): Mail {
-  const start = new Date(row.starts_at);
-  const timeZone = row.timezone;
-  const date = start.toLocaleDateString('tr-TR', { dateStyle: 'full', timeZone });
-  const clock = start.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone });
-  const lines = [
-    `Merhaba ${row.guest_name},`,
-    '',
-    `${row.company_name} ile görüşmenizi hatırlatırız.`,
-    '',
-    `${row.type_name}`,
-    `${date}, saat ${clock} (${timeZone})`,
-  ];
-  if (row.meet_url) lines.push(`Google Meet: ${row.meet_url}`);
-  else if (row.location_detail) lines.push(row.location_detail);
-  // Yerel adres karşı tarafta açılmaz; yalnızca gerçek (https) adres varsa link konur.
-  if (base.startsWith('https://')) lines.push('', `Ertelemek veya iptal etmek için: ${base}/randevu/${row.token}`);
-  lines.push('', row.company_name);
-  return { to: row.guest_email, subject: `Hatırlatma: ${row.company_name} görüşmesi, ${date} ${clock}`, text: lines.join('\n') };
-}
-
-// Randevu o hatırlatma aralığının içinde alındıysa davet yeni gitmiştir; hatırlatma atlanır.
+// Randevu o hatırlatma aralığının içinde alındıysa onay yeni gitmiştir; hatırlatma atlanır.
+// (reminded_hour_at sütunu artık yarım saat önceki hatırlatmayı tutar.)
 const REMINDERS = [
-  { column: 'reminded_day_at', before: 24 * HOUR, notUnder: 2 * HOUR },
-  { column: 'reminded_hour_at', before: HOUR, notUnder: 0 },
+  { column: 'reminded_day_at', notice: 'day', before: 24 * HOUR, notUnder: 2 * HOUR },
+  { column: 'reminded_hour_at', notice: 'soon', before: HOUR / 2, notUnder: 0 },
 ] as const;
 
-/** Görüşmeden 1 gün ve 1 saat önce, takvim sahibinin Google hesabından ziyaretçiye e-posta. */
+/** Görüşmeden 1 gün ve yarım saat önce, takvim sahibinin Google hesabından ziyaretçiye e-posta. */
 export async function sendReminders(
   db: Db,
   send: (ownerId: number, mail: Mail) => Promise<void>,
@@ -104,10 +85,9 @@ export async function sendReminders(
   base = appUrl(),
 ) {
   let sent = 0;
-  for (const { column, before, notUnder } of REMINDERS) {
+  for (const { column, notice, before, notUnder } of REMINDERS) {
     const rows = await db.query(
-      `SELECT b.id, b.token, b.starts_at, b.guest_name, b.guest_email, b.meet_url, b.google_owner_id,
-              t.name AS type_name, t.location_detail, co.name AS company_name, co.timezone
+      `SELECT ${NOTICE_COLUMNS}
          FROM bookings b
          JOIN event_types t ON t.id = b.event_type_id
          JOIN companies co ON co.id = b.company_id
@@ -126,7 +106,7 @@ export async function sendReminders(
       );
       if (!claimed) continue;
       try {
-        await send(row.google_owner_id, reminderMail(row, base));
+        await send(row.google_owner_id, bookingMail(row, base, notice));
         sent++;
       } catch (error) {
         console.error(`Hatırlatma gönderilemedi (randevu ${row.id}):`, (error as Error).message);

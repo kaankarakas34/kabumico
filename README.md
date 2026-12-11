@@ -42,11 +42,13 @@ Google ayarlandıktan sonra takvimini bağlamayan kişiye randevu alınamaz.
 ## Hatırlatma, eşitleme, diğer takvimler
 - Google Cloud'da ayrıca **Gmail API** etkinleştirilmeli ve şu izinler eklenmelidir: `gmail.send`,
   `calendar.calendarlist.readonly`. Daha önce bağlananlar panelden "İzinleri güncelle" demelidir.
-- Ziyaretçiye görüşmeden 1 gün ve 1 saat önce, takvim sahibinin Gmail adresinden hatırlatma gider. Randevu o süreden
-  kısa zaman kala alındıysa o hatırlatma atlanır. Takvim sahibine Google'ın kendi hatırlatması kurulur.
+- Randevu alınınca ve ertelenince ziyaretçiye takvim sahibinin Gmail adresinden onay e-postası gider (katılım linki ve
+  takvime ekleme bağlantılarıyla). Görüşmeden 1 gün ve 30 dakika önce hatırlatılır. Randevu o süreden kısa zaman kala
+  alındıysa o hatırlatma atlanır. Takvim sahibine Google'ın kendi hatırlatması kurulur.
 - Google'da silinen randevu iptal edilir, taşınanın saati güncellenir.
 - Dolu saat için birincil takvime ek olarak, Google'da işaretli ve yazma yetkiniz olan takvimlere bakılır.
-- Eşitleme ve hatırlatma sürekli açık sunucuda 2 dakikada bir, Vercel'de zamanlayıcıyla yaklaşık 5 dakikada bir çalışır.
+- Eşitleme ve hatırlatma sürekli açık sunucuda 2 dakikada bir çalışır. Vercel'de [docs/zamanlayici.sql](docs/zamanlayici.sql)
+  ile Supabase dakikada bir tetikler.
 - Davet ve Google Meet linki, "Google Meet" konumlu görüşmelerde Google tarafından otomatik gönderilir.
 
 ## Panel
@@ -89,6 +91,6 @@ Uygulama yalnızca kendi ekibimiz içindir; ticari satış, ödeme alma ve paket
 - Kontaklar randevu tarihine göre süzülebilir (iptal edilenler sayılmaz).
 
 ## Henüz olmayanlar
-- Markalı (tasarımlı) e-posta; davet Google'dan, hatırlatma düz metin gider
+- Markalı (tasarımlı) e-posta; onay ve hatırlatma düz metin gider
 - Şirket logosu
 - Sunucu kopyaları arasında ortak istek sınırı

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect, useState } from 'react';
@@ -105,4 +106,12 @@ export function PasswordInput() {
 export function SubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return <MainButton label={pending ? pendingLabel : label} disabled={pending} />;
+}
+
+/** Başka sitenin içinde açıldıysa (E4N) randevunun alındığını bildirir; o site kendi ekranını yeniler. */
+export function Booked() {
+  useEffect(() => {
+    if (window.self !== window.top) parent.postMessage({ kabumiBooked: true }, '*');
+  }, []);
+  return null;
 }

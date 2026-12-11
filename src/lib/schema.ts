@@ -204,6 +204,9 @@ CREATE TABLE IF NOT EXISTS webhook_events (
 );
 CREATE INDEX IF NOT EXISTS webhook_events_due ON webhook_events (next_at) WHERE delivered_at IS NULL AND failed_at IS NULL;
 
+-- Veritabanı zamanlayıcısının /api/cron için kullandığı anahtar (docs/zamanlayici.sql üretir).
+CREATE TABLE IF NOT EXISTS cron_keys (key text PRIMARY KEY);
+
 -- Supabase tabloları genel anahtarla dışarı açabilir. RLS açık ve kural yok: yalnızca uygulamanın
 -- kendi bağlantısı (tablo sahibi) okuyup yazar. Yeni tablo eklenirse buraya da yazılmalı.
 ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
@@ -222,4 +225,5 @@ ALTER TABLE contact_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE todos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE signup_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE webhook_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cron_keys ENABLE ROW LEVEL SECURITY;
 `;

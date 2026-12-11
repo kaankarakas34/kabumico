@@ -3,6 +3,7 @@ import { renderDoc, type LegalCompany } from './privacy.ts';
 import type { Db, Query } from './db.ts';
 import { computeSlots, type HostSchedule, type Interval, type Slot } from './slots.ts';
 import { randomToken } from './crypto.ts';
+import { notifyBooking } from './notify.ts';
 
 export class BookingError extends Error {}
 
@@ -201,7 +202,7 @@ export async function createBooking(
   db: Db,
   calendar: CalendarPort | null,
   input: { type: EventType; start: number; guest: Guest; personId?: number; now?: number },
-): Promise<{ token: string; syncFailed: boolean }> {
+): Promise<{ token: string; syncFailed: boolean; mailSent: boolean }> {
   const { type, start } = input;
   const guest = validateGuest(input.guest);
   const now = input.now ?? Date.now();
@@ -226,7 +227,8 @@ export async function createBooking(
 
   const synced = await pushToCalendar(db, calendar, created, type, guest, start, end, token);
   await flushWebhooks(db);
-  return { token, syncFailed: !synced };
+  const mailSent = await notifyBooking(db, created.bookingId, 'confirmed');
+  return { token, syncFailed: !synced, mailSent };
 }
 
 /** Kontağı, randevuyu ve kişilerin dolu saatini yazar. İşlem (tx) içinde çağrılır. */
@@ -310,6 +312,7 @@ export async function createManualBooking(
   }
   const synced = await pushToCalendar(db, calendar, { bookingId, hostIds }, type, guest, start, end, token);
   await flushWebhooks(db);
+  await notifyBooking(db, bookingId, 'confirmed');
   return { token, syncFailed: !synced };
 }
 
@@ -431,4 +434,5 @@ export async function rescheduleBooking(
       .catch((error) => console.error('Takvimde taşınamadı:', error.message));
   }
   await flushWebhooks(db);
+  await notifyBooking(db, bookingId, 'moved');
 }

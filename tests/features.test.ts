@@ -110,7 +110,7 @@ test('başka Google hesabı bağlanmışsa eski etkinlik "silindi" sayılmaz', a
   await db.query(`UPDATE calendar_connections SET google_email = 'uye@gmail.test' WHERE user_id = $1`, [member.id]);
 });
 
-test('hatırlatma bir gün ve bir saat önce birer kez gider; hata olursa yeniden denenir', async () => {
+test('hatırlatma bir gün ve yarım saat önce birer kez gider; hata olursa yeniden denenir', async () => {
   await db.query(`UPDATE bookings SET status = 'cancelled'`);
   await db.query('UPDATE booking_hosts SET active = false');
   const row = await book(at(100), calendar);

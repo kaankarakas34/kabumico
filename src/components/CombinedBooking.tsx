@@ -125,7 +125,7 @@ export async function CombinedBooking({
         start: Number(form.get('start')),
         guest: guestFromForm(form, fresh.company.questions),
       });
-      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}`;
+      target = `/randevu/${result.token}?yeni=1${result.syncFailed ? '&davet=0' : ''}${result.mailSent ? '&posta=1' : ''}`;
     } catch (cause) {
       if (!(cause instanceof BookingError)) throw cause;
       target = withMessage(here, 'hata', cause.message);
