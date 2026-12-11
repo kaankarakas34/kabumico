@@ -8,7 +8,7 @@ import { setOutcome } from '../src/lib/crm.ts';
 import type { RemoteEvent } from '../src/lib/google.ts';
 import type { Mail } from '../src/lib/mailer.ts';
 import { channels } from '../src/lib/notify.ts';
-import { purgeWhatsappNumbers, sendReminders, syncBookings } from '../src/lib/jobs.ts';
+import { purgePhoneNumbers, sendReminders, syncBookings } from '../src/lib/jobs.ts';
 import { cancelTeamBooking, manualChoices, teamWeek } from '../src/lib/team.ts';
 
 const HOUR = 3_600_000;
@@ -161,11 +161,20 @@ test('randevuyu kişinin kendisi veya şirket yöneticisi iptal eder, başka üy
   assert.deepEqual(removed, [own.google_event_id, managed.google_event_id]);
 });
 
-test('WhatsApp numarası görüşme bitince, iptalde veya izin yoksa silinir', async () => {
-  const sql: string[] = [];
-  await purgeWhatsappNumbers({ query: async (q: string) => (sql.push(q), []) } as unknown as Db);
-  const db = await openMemoryDb();
-  await db.query(sql[0], [new Date()]); // sorgu şemayla uyuşuyor
+test('telefon görüşme bitince veya iptalde silinir, yaklaşan görüşmede ve elle eklenende kalır', async () => {
+  const [{ company_id }] = await db.query('SELECT company_id FROM bookings LIMIT 1');
+  const add = async (email: string) =>
+    (await db.query("INSERT INTO contacts (company_id, email, first_name, phone) VALUES ($1, $2, 'X', '05321234567') RETURNING id", [company_id, email]))[0].id;
+  const [past, upcoming, manual] = [await add('gecmis@example.test'), await add('gelecek@example.test'), await add('elle@example.test')];
+  const first = await book(at(700));
+  const second = await book(at(900));
+  await db.query('UPDATE bookings SET contact_id = $1 WHERE id = $2', [past, first.id]);
+  await db.query('UPDATE bookings SET contact_id = $1 WHERE id = $2', [upcoming, second.id]);
+  await purgePhoneNumbers(db, new Date(at(800)));
+  const phone = async (id: number) => (await db.query('SELECT phone FROM contacts WHERE id = $1', [id]))[0].phone;
+  assert.equal(await phone(past), '');
+  assert.equal(await phone(upcoming), '05321234567');
+  assert.equal(await phone(manual), '05321234567');
 });
 
 test('izin verene görüşmeden 30 dakika önce WhatsApp da gider, bir kez', async () => {

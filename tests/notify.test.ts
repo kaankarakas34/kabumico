@@ -65,6 +65,6 @@ test('Kapso anahtarı varsa Kapso, yoksa Meta adresi kullanılır', () => {
 test('WhatsApp rıza metni reklam olmadığını ve silinmeyi söyler', () => {
   const text = whatsappConsent({ name: 'E4N', privacy_text: '', consent_text: '', legal: {} });
   assert.match(text, /Reklam, kampanya veya tanıtım mesajı gönderilmez/);
-  assert.match(text, /görüşme bittiğinde veya iptal edildiğinde silinir/);
+  assert.match(text, /görüşme bittiğinde veya iptal edildiğinde randevu sisteminden silinir/);
   assert.doesNotMatch(text, /\[/);
 });

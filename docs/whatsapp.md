@@ -22,4 +22,4 @@ Mesaj ücretini Meta, teslim edilen şablon başına alır.
 ## KVKK
 
 Rıza metni: `/<marka>/whatsapp-riza` (kaynağı `src/lib/privacy.ts`). Rıza zamanı ve metni randevuda saklanır;
-gönderim için tutulan numara görüşme bitince veya iptalde silinir. Yurt dışı aktarım dayanağını hukukçu onaylamalıdır.
+telefon numarası görüşme bitince veya iptalde randevudan ve müşteri kaydından silinir. Yurt dışı aktarım dayanağını hukukçu onaylamalıdır.

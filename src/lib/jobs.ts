@@ -128,11 +128,24 @@ export async function sendReminders(
 const store = globalThis as unknown as { __jobs?: ReturnType<typeof setInterval>; __jobsBusy?: boolean };
 
 /** Eşitleme ve hatırlatmaları bir kez çalıştırır. Zaten çalışıyorsa veya Google ayarlı değilse atlar. */
-/** WhatsApp numarası yalnızca bildirim için tutulur: görüşme bitince veya iptal edilince silinir. */
-export async function purgeWhatsappNumbers(db: Db, now = new Date()) {
+/**
+ * Telefon numarası görüşmeye kadar tutulur: bitince veya iptal edilince hem randevudan hem müşteri kaydından silinir.
+ * Yaklaşan randevusu olan ya da webhook'u henüz gitmemiş (alıcı numarasız kalmasın) kişiye dokunulmaz.
+ * Hiç randevusu olmayan, ekibin elle eklediği kayıtlar kalır.
+ */
+export async function purgePhoneNumbers(db: Db, now = new Date()) {
   await db.query(
     `UPDATE bookings SET guest_phone = ''
       WHERE guest_phone <> '' AND (whatsapp_ok_at IS NULL OR status = 'cancelled' OR ends_at < $1)`,
+    [now],
+  );
+  await db.query(
+    `UPDATE contacts k SET phone = ''
+      WHERE k.phone <> ''
+        AND EXISTS (SELECT 1 FROM bookings b WHERE b.contact_id = k.id)
+        AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.contact_id = k.id AND b.status = 'confirmed' AND b.ends_at >= $1)
+        AND NOT EXISTS (SELECT 1 FROM webhook_events w JOIN bookings b ON b.id = w.booking_id
+                         WHERE b.contact_id = k.id AND w.delivered_at IS NULL AND w.failed_at IS NULL)`,
     [now],
   );
 }
@@ -147,7 +160,7 @@ export async function runJobs() {
     const changed = googleConfigured() ? await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId)) : 0;
     // Hiçbir kanal ayarlı değilse hatırlatma işaretlenmez; ayarlanınca zamanı gelenler gider.
     const sent = await sendReminders(db, smtpConfigured() ? sendBookingMail : null);
-    await purgeWhatsappNumbers(db);
+    await purgePhoneNumbers(db);
     return { skipped: false, changed, sent, webhooks };
   } finally {
     store.__jobsBusy = false;
