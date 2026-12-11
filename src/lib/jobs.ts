@@ -128,6 +128,15 @@ export async function sendReminders(
 const store = globalThis as unknown as { __jobs?: ReturnType<typeof setInterval>; __jobsBusy?: boolean };
 
 /** Eşitleme ve hatırlatmaları bir kez çalıştırır. Zaten çalışıyorsa veya Google ayarlı değilse atlar. */
+/** WhatsApp numarası yalnızca bildirim için tutulur: görüşme bitince veya iptal edilince silinir. */
+export async function purgeWhatsappNumbers(db: Db, now = new Date()) {
+  await db.query(
+    `UPDATE bookings SET guest_phone = ''
+      WHERE guest_phone <> '' AND (whatsapp_ok_at IS NULL OR status = 'cancelled' OR ends_at < $1)`,
+    [now],
+  );
+}
+
 export async function runJobs() {
   if (store.__jobsBusy) return { skipped: true };
   store.__jobsBusy = true;
@@ -138,6 +147,7 @@ export async function runJobs() {
     const changed = googleConfigured() ? await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId)) : 0;
     // Hiçbir kanal ayarlı değilse hatırlatma işaretlenmez; ayarlanınca zamanı gelenler gider.
     const sent = await sendReminders(db, smtpConfigured() ? sendBookingMail : null);
+    await purgeWhatsappNumbers(db);
     return { skipped: false, changed, sent, webhooks };
   } finally {
     store.__jobsBusy = false;

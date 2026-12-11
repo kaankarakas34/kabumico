@@ -1,3 +1,4 @@
+import { whatsappConsent } from '../src/lib/privacy.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bookingMail, channels, whatsappParams, whatsappTarget } from '../src/lib/notify.ts';
@@ -59,4 +60,11 @@ test('Kapso anahtarı varsa Kapso, yoksa Meta adresi kullanılır', () => {
   delete process.env.KAPSO_API_KEY;
   assert.equal(whatsappRequest('905321234567', ['a']).url, 'https://graph.facebook.com/v24.0/42/messages');
   delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+});
+
+test('WhatsApp rıza metni reklam olmadığını ve silinmeyi söyler', () => {
+  const text = whatsappConsent({ name: 'E4N', privacy_text: '', consent_text: '', legal: {} });
+  assert.match(text, /Reklam, kampanya veya tanıtım mesajı gönderilmez/);
+  assert.match(text, /görüşme bittiğinde veya iptal edildiğinde silinir/);
+  assert.doesNotMatch(text, /\[/);
 });

@@ -31,7 +31,7 @@ export function whatsappRequest(to: string, params: string[]) {
       to,
       type: 'template',
       template: {
-        name: process.env.WHATSAPP_TEMPLATE || 'randevu_bilgisi',
+        name: process.env.WHATSAPP_TEMPLATE || 'randevu_bilgilendirme',
         language: { code: process.env.WHATSAPP_LANGUAGE || 'tr' },
         components: [{ type: 'body', parameters: params.map((text) => ({ type: 'text', text })) }],
       },

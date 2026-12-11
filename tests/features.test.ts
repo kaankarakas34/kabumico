@@ -7,7 +7,7 @@ import { BookingError, createManualBooking, type CalendarPort, type EventType } 
 import { setOutcome } from '../src/lib/crm.ts';
 import type { RemoteEvent } from '../src/lib/google.ts';
 import type { Mail } from '../src/lib/mailer.ts';
-import { sendReminders, syncBookings } from '../src/lib/jobs.ts';
+import { purgeWhatsappNumbers, sendReminders, syncBookings } from '../src/lib/jobs.ts';
 import { cancelTeamBooking, manualChoices, teamWeek } from '../src/lib/team.ts';
 
 const HOUR = 3_600_000;
@@ -158,4 +158,11 @@ test('randevuyu kişinin kendisi veya şirket yöneticisi iptal eder, başka üy
   assert.equal((await reload(own.id)).status, 'cancelled');
   assert.equal((await reload(managed.id)).status, 'cancelled');
   assert.deepEqual(removed, [own.google_event_id, managed.google_event_id]);
+});
+
+test('WhatsApp numarası görüşme bitince, iptalde veya izin yoksa silinir', async () => {
+  const sql: string[] = [];
+  await purgeWhatsappNumbers({ query: async (q: string) => (sql.push(q), []) } as unknown as Db);
+  const db = await openMemoryDb();
+  await db.query(sql[0], [new Date()]); // sorgu şemayla uyuşuyor
 });

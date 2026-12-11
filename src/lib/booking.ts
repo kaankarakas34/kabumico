@@ -1,5 +1,5 @@
 import { flushWebhooks, queueWebhook } from './webhooks.ts';
-import { renderDoc, type LegalCompany } from './privacy.ts';
+import { renderDoc, whatsappConsent, type LegalCompany } from './privacy.ts';
 import type { Db, Query } from './db.ts';
 import { computeSlots, type HostSchedule, type Interval, type Slot } from './slots.ts';
 import { randomToken } from './crypto.ts';
@@ -252,17 +252,19 @@ async function insertBooking(
   );
   // Rıza metni sunucuda üretilip randevuyla saklanır; formdan gelen metne güvenilmez.
   let consentText = '';
-  if (guest.marketingConsent) {
+  let whatsappText = '';
+  if (guest.marketingConsent || guest.whatsappOk) {
     const [legal] = await query('SELECT name, privacy_text, consent_text, legal FROM companies WHERE id = $1', [type.company_id]);
-    consentText = renderDoc('acik-riza', legal as LegalCompany);
+    if (guest.marketingConsent) consentText = renderDoc('acik-riza', legal as LegalCompany);
+    if (guest.whatsappOk) whatsappText = whatsappConsent(legal as LegalCompany);
   }
   const [booking] = await query(
     `INSERT INTO bookings (company_id, event_type_id, token, starts_at, ends_at, guest_name, guest_email, guest_note,
-       contact_id, answers, privacy_ack_at, consent_at, consent_text, guest_phone, whatsapp_ok_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+       contact_id, answers, privacy_ack_at, consent_at, consent_text, guest_phone, whatsapp_ok_at, whatsapp_consent_text)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
     [type.company_id, type.id, token, new Date(start), new Date(end), fullName(guest), guest.email, guest.note,
       contact.id, JSON.stringify(guest.answers), guest.privacyAck ? new Date() : null,
-      guest.marketingConsent ? new Date() : null, consentText, guest.phone ?? '', guest.whatsappOk ? new Date() : null],
+      guest.marketingConsent ? new Date() : null, consentText, guest.whatsappOk ? guest.phone ?? '' : '', guest.whatsappOk ? new Date() : null, whatsappText],
   );
   for (const userId of hostIds) {
     await query(`INSERT INTO booking_hosts (booking_id, user_id, during) VALUES ($1,$2,tstzrange($3,$4))`, [

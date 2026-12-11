@@ -156,6 +156,8 @@ ALTER TABLE bookings ADD COLUMN IF NOT EXISTS moved_at timestamptz;
 -- WhatsApp yalnızca formda izin verene, formda yazdığı numaraya gider.
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS guest_phone text NOT NULL DEFAULT '';
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS whatsapp_ok_at timestamptz;
+-- Rıza anında gösterilen metin (ispat için).
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS whatsapp_consent_text text NOT NULL DEFAULT '';
 -- CRM: görüşmeye gelindi mi, görüşme notu.
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS attendance text CHECK (attendance IN ('geldi','gelmedi'));
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS outcome_note text NOT NULL DEFAULT '';

@@ -145,7 +145,7 @@ export async function CombinedBooking({
         questions={company.questions}
         privacyHref={`/${companySlug}/aydinlatma`}
         consentHref={`/${companySlug}/acik-riza`}
-        askWhatsapp={whatsappConfigured()}
+        whatsappHref={whatsappConfigured() ? `/${companySlug}/whatsapp-riza` : undefined}
         submitLabel="Randevuyu onayla"
         notice={<Message hata={error} />}
         ticket={

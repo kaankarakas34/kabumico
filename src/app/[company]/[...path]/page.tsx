@@ -104,7 +104,7 @@ export default async function BookingPage(props: {
         questions={type.questions}
         privacyHref={`/${(await props.params).company}/aydinlatma`}
         consentHref={`/${(await props.params).company}/acik-riza`}
-        askWhatsapp={whatsappConfigured()}
+        whatsappHref={whatsappConfigured() ? `/${(await props.params).company}/whatsapp-riza` : undefined}
         submitLabel="Randevuyu onayla"
         notice={<Message hata={hata} />}
         ticket={

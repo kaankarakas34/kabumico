@@ -27,13 +27,13 @@ Ad, soyad, e-posta adresi, telefon numarası, varsa şirket/kurum bilgisi, formd
 Randevunuzu oluşturmak, ertelemek veya iptal etmek; takvim daveti ve görüşme bağlantısı göndermek; görüşmeyi hazırlamak ve sonrasında talebinizi takip etmek; müşteri ilişkileri kayıtlarını tutmak; sistemin kötüye kullanımını önlemek. Ayrıca açık rıza vermeniz halinde duyuru, etkinlik ve tanıtım iletileri göndermek.
 
 4. Toplama yöntemi ve hukuki sebep
-Verileriniz bu internet sitesindeki randevu formu ile elektronik ortamda toplanır. KVKK m.5/2-c (sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması) ve m.5/2-f (temel hak ve özgürlüklerinize zarar vermemek kaydıyla meşru menfaat) hukuki sebeplerine dayanılarak işlenir. Duyuru ve tanıtım iletileri yalnızca açık rızanıza (m.5/1) dayanır.
+Verileriniz bu internet sitesindeki randevu formu ile elektronik ortamda toplanır. KVKK m.5/2-c (sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması) ve m.5/2-f (temel hak ve özgürlüklerinize zarar vermemek kaydıyla meşru menfaat) hukuki sebeplerine dayanılarak işlenir. Duyuru ve tanıtım iletileri ile WhatsApp randevu bildirimleri yalnızca açık rızanıza (m.5/1) dayanır; WhatsApp numaranıza reklam gönderilmez.
 
 5. Aktarım
 Takvim daveti ve görüntülü görüşme için adınız, e-posta adresiniz ve notunuz Google (Google Takvim ve Google Meet) hizmetlerine aktarılır; bu hizmetlerin sunucuları yurt dışında bulunabilir. Yurt dışı aktarımın dayanağı: [yurt dışı aktarım dayanağı]. WhatsApp bildirimine izin verirseniz adınız ve telefon numaranız WhatsApp (Meta) ve mesaj sağlayıcısına (Kapso) aktarılır. Veriler ayrıca barındırma hizmeti aldığımız [barındırma sağlayıcısı ve ülkesi] ile ve yasal zorunluluk halinde yetkili kamu kurumlarıyla paylaşılabilir.
 
 6. Saklama süresi
-Verileriniz [saklama süresi] boyunca saklanır; süre sonunda veya işleme sebebi ortadan kalktığında silinir, yok edilir veya anonim hale getirilir.
+Verileriniz [saklama süresi] boyunca saklanır; süre sonunda veya işleme sebebi ortadan kalktığında silinir, yok edilir veya anonim hale getirilir. WhatsApp gönderimi için ayrıca tutulan numara, görüşme bittiğinde veya iptal edildiğinde silinir.
 
 7. Haklarınız
 KVKK m.11 uyarınca; verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi isteme, işlenme amacını ve amaca uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, KVKK m.7 çerçevesinde silinmesini veya yok edilmesini isteme, bu işlemlerin aktarılan üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğrarsanız zararın giderilmesini talep etme haklarına sahipsiniz.
@@ -48,6 +48,19 @@ Aydınlatma metnini okudum. Ad, soyad, e-posta adresi, telefon numarası ve şir
 Bu rıza isteğe bağlıdır; vermemem randevu almamı etkilemez.
 
 Rızamı dilediğim zaman [başvuru e-posta adresi] adresine yazarak geri alabilirim. Geri alma, o tarihten sonrası için geçerlidir.`;
+
+/** WhatsApp izni için sabit metin. Doldurulmamış alan yerine marka adı ve randevu adresi yazılır. */
+export const whatsappConsent = (company: LegalCompany) => `${company.name} WhatsApp Bildirimi Açık Rıza Metni
+
+Telefon numaramın ve adımın, ${company.legal.unvan || company.name} tarafından yalnızca aldığım randevuyla ilgili bildirimleri (randevu bilgisi, değişiklik ve hatırlatma) WhatsApp üzerinden göndermek amacıyla işlenmesine açık rıza veriyorum.
+
+Reklam, kampanya veya tanıtım mesajı gönderilmez.
+
+Mesajın iletilebilmesi için adım, telefon numaram ve randevu bilgim yurt dışında bulunan mesaj sağlayıcısı Kapso ve WhatsApp (Meta) hizmetlerine aktarılır; bu hizmetler ileti kayıtlarını kendi koşullarına göre saklayabilir. Bu aktarıma açık rıza veriyorum.
+
+WhatsApp gönderimi için ayrıca tutulan numara, görüşme bittiğinde veya iptal edildiğinde silinir. Randevu formunda verdiğim telefon numarası ise Aydınlatma Metni'nde belirtilen amaçlar ve süreyle randevu kaydında kalır.
+
+Bu rıza isteğe bağlıdır; vermemem randevu almamı etkilemez. Rızamı dilediğim zaman ${company.legal.eposta || 'randevu@kabumi.co'} adresine yazarak geri alabilirim.`;
 
 export const DOCS = {
   aydinlatma: { column: 'privacy_text', title: 'Aydınlatma metni', template: privacyTemplate },

@@ -1,15 +1,15 @@
 import { notFound } from 'next/navigation';
 import { getDb } from '../lib/db.ts';
-import { isDraft, renderDoc, type DocKind, type LegalCompany } from '../lib/privacy.ts';
+import { isDraft, renderDoc, whatsappConsent, type DocKind, type LegalCompany } from '../lib/privacy.ts';
 import { Card } from './ui.tsx';
 
-export async function LegalPage({ slug, kind }: { slug: string; kind: DocKind }) {
+export async function LegalPage({ slug, kind }: { slug: string; kind: DocKind | 'whatsapp-riza' }) {
   const [company] = await (await getDb()).query<LegalCompany>(
     'SELECT name, privacy_text, consent_text, legal FROM companies WHERE slug = $1 AND active',
     [slug],
   );
   if (!company) notFound();
-  const text = renderDoc(kind, company);
+  const text = kind === 'whatsapp-riza' ? whatsappConsent(company) : renderDoc(kind, company);
   const [title, ...body] = text.split('\n');
 
   return (

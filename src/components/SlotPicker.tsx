@@ -21,15 +21,15 @@ type Props = {
   questions?: { label: string; required: boolean }[];
   privacyHref?: string;
   consentHref?: string;
-  /** WhatsApp gönderimi ayarlıysa izin kutusu gösterilir. */
-  askWhatsapp?: boolean;
+  /** WhatsApp açık rıza metni. Verilirse (gönderim ayarlıysa) izin kutusu gösterilir. */
+  whatsappHref?: string;
 };
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const time = (ms: number) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const dayName = (ms: number) => new Date(ms).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, notice, questions = [], privacyHref, consentHref, askWhatsapp }: Props) {
+export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, notice, questions = [], privacyHref, consentHref, whatsappHref }: Props) {
   // Saatler ziyaretçinin saat diliminde gösterildiği için yalnızca tarayıcıda çizilir.
   const [ready, setReady] = useState(false);
   // Tüm sürelerin saatleri tek takvimde birleşir.
@@ -239,10 +239,16 @@ export function SlotPicker({ choices, action, askGuest, submitLabel, ticket, not
                     okudum.
                   </span>
                 </label>
-                {askWhatsapp && (
+                {whatsappHref && (
                   <label className="flex items-start gap-2.5 text-sm text-ink-2">
                     <input type="checkbox" name="whatsapp" className="mt-0.5 size-4 shrink-0 accent-primary" />
-                    <span>Randevumu ve hatırlatmaları WhatsApp’tan bana bildir (isteğe bağlı).</span>
+                    <span>
+                      Randevumu ve hatırlatmaları WhatsApp’tan bana bildir; reklam gönderilmez. Numaramın bu amaçla kullanılmasına{' '}
+                      <a className="font-medium text-ink underline underline-offset-2" href={whatsappHref} target="_blank">
+                        açık rıza
+                      </a>{' '}
+                      veriyorum (isteğe bağlı).
+                    </span>
                   </label>
                 )}
                 <label className="flex items-start gap-2.5 text-sm text-ink-2">
