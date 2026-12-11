@@ -2,10 +2,6 @@ import type { Db } from './db.ts';
 import { decrypt } from './crypto.ts';
 import type { Interval } from './slots.ts';
 
-// Kurumsal SMTP ayarlıysa ziyaretçiye e-postayı uygulama atar; Google'ın takvim sahibinin adresinden davet
-// göndermesi kapatılır.
-const guestUpdates = () => (process.env.SMTP_USER && process.env.SMTP_PASS ? 'none' : 'all');
-
 export const googleConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 export const appUrl = () => (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 const redirectUri = () => `${appUrl()}/api/google/callback`;
@@ -19,8 +15,7 @@ export const CALENDAR_SCOPES = [
 ];
 // Verilmezse bağlantı yine çalışır; yalnızca ilgili özellik kapalı kalır.
 export const CALENDAR_LIST_SCOPE = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
-export const MAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
-export const OPTIONAL_SCOPES = [CALENDAR_LIST_SCOPE, MAIL_SCOPE];
+export const OPTIONAL_SCOPES = [CALENDAR_LIST_SCOPE];
 
 export function authUrl(state: string, intent: 'login' | 'calendar'): string {
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -126,30 +121,6 @@ export async function getEvent(db: Db, userId: number, eventId: string): Promise
   return { start: Date.parse(event.start.dateTime), end: Date.parse(event.end.dateTime), meetUrl: event.hangoutLink ?? null };
 }
 
-export type Mail = { to: string; subject: string; text: string; fromName?: string };
-
-/** Bağlı Google hesabından e-posta gönderir (Gmail API). */
-export async function sendMail(db: Db, userId: number, mail: Mail) {
-  const token = await accessToken(db, userId);
-  const base64 = (value: string) => Buffer.from(value, 'utf8').toString('base64');
-  const message = [
-    `To: ${mail.to.replace(/[\r\n,<>]/g, '')}`,
-    `Subject: =?UTF-8?B?${base64(mail.subject)}?=`,
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    base64(mail.text).replace(/.{76}/g, '$&\r\n'),
-  ].join('\r\n');
-  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ raw: Buffer.from(message).toString('base64url') }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error(`Gmail ${response.status}: ${await response.text()}`);
-}
-
 export type CalendarEvent = {
   summary: string;
   description: string;
@@ -166,7 +137,8 @@ export async function insertEvent(db: Db, userId: number, event: CalendarEvent) 
   const json: any = await calendarApi(
     token,
     'POST',
-    `/calendars/primary/events?sendUpdates=${guestUpdates()}&conferenceDataVersion=1`,
+    // Ziyaretçiye e-postayı uygulama atar; Google takvim sahibinin adresinden davet göndermez.
+    '/calendars/primary/events?sendUpdates=none&conferenceDataVersion=1',
     {
       summary: event.summary,
       description: event.description,
@@ -186,7 +158,7 @@ export async function insertEvent(db: Db, userId: number, event: CalendarEvent) 
 
 export async function moveEvent(db: Db, userId: number, eventId: string, start: Date, end: Date) {
   const token = await accessToken(db, userId);
-  await calendarApi(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=${guestUpdates()}`, {
+  await calendarApi(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`, {
     start: { dateTime: start.toISOString() },
     end: { dateTime: end.toISOString() },
   });
@@ -194,5 +166,5 @@ export async function moveEvent(db: Db, userId: number, eventId: string, start: 
 
 export async function deleteEvent(db: Db, userId: number, eventId: string) {
   const token = await accessToken(db, userId);
-  await calendarApi(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=${guestUpdates()}`);
+  await calendarApi(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`);
 }

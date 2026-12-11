@@ -1,8 +1,8 @@
 // Ziyaretçiye giden bildirim e-postaları (gönderici: mailer.ts).
 // Bildirim hatası randevuyu hiçbir zaman bozmaz.
 import type { Db } from './db.ts';
-import { appUrl, googleConfigured, MAIL_SCOPE, type Mail } from './google.ts';
-import { sendBookingMail, smtpConfigured } from './mailer.ts';
+import { appUrl } from './google.ts';
+import { sendBookingMail, smtpConfigured, type Mail } from './mailer.ts';
 import { googleCalendarUrl, type CalendarEntry } from './calendarLinks.ts';
 
 export type Notice = 'confirmed' | 'moved' | 'cancelled' | 'day' | 'soon';
@@ -69,7 +69,7 @@ const mailFor = (row: any, notice: Notice, date: string, clock: string, lines: s
 
 /** Testlerde gerçek ağ yerine bunlar değiştirilir. */
 export const channels = {
-  mailReady: () => smtpConfigured() || googleConfigured(),
+  mailReady: smtpConfigured,
   mail: sendBookingMail,
 };
 
@@ -77,18 +77,15 @@ export const channels = {
 export async function notifyBooking(db: Db, bookingId: number, notice: Notice, base = appUrl()): Promise<boolean> {
   try {
     const [row] = await db.query(
-      `SELECT ${NOTICE_COLUMNS}, c.scopes, c.broken
+      `SELECT ${NOTICE_COLUMNS}
          FROM bookings b
          JOIN event_types t ON t.id = b.event_type_id
          JOIN companies co ON co.id = b.company_id
-         LEFT JOIN calendar_connections c ON c.user_id = b.google_owner_id
         WHERE b.id = $1`,
       [bookingId],
     );
     if (!channels.mailReady() || !row?.guest_email) return false;
-    // SMTP yoksa takvim sahibinin Gmail izni gerekir; iptal e-postasını o durumda Google kendisi atar.
-    if (!smtpConfigured() && (notice === 'cancelled' || row.broken || !row.scopes?.includes(MAIL_SCOPE))) return false;
-    await channels.mail(db, row.google_owner_id, bookingMail(row, base, notice));
+    await channels.mail(bookingMail(row, base, notice));
     return true;
   } catch (error) {
     console.error(`E-posta gönderilemedi (randevu ${bookingId}):`, (error as Error).message);

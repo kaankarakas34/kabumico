@@ -5,7 +5,8 @@ import { openMemoryDb, type Db } from '../src/lib/db.ts';
 import { addMember, createCompany, saveEventType, type User } from '../src/lib/admin.ts';
 import { BookingError, createManualBooking, type CalendarPort, type EventType } from '../src/lib/booking.ts';
 import { setOutcome } from '../src/lib/crm.ts';
-import { MAIL_SCOPE, type Mail, type RemoteEvent } from '../src/lib/google.ts';
+import type { RemoteEvent } from '../src/lib/google.ts';
+import type { Mail } from '../src/lib/mailer.ts';
 import { sendReminders, syncBookings } from '../src/lib/jobs.ts';
 import { cancelTeamBooking, manualChoices, teamWeek } from '../src/lib/team.ts';
 
@@ -51,7 +52,7 @@ before(async () => {
   [type] = await db.query<EventType>('SELECT * FROM event_types WHERE id = $1', [id]);
   await db.query(
     `INSERT INTO calendar_connections (user_id, google_email, refresh_token, scopes) VALUES ($1,'uye@gmail.test','x',$2)`,
-    [member.id, MAIL_SCOPE],
+    [member.id, ''],
   );
 });
 after(() => db.close());
@@ -115,7 +116,7 @@ test('hatırlatma bir gün ve yarım saat önce birer kez gider; hata olursa yen
   await db.query('UPDATE booking_hosts SET active = false');
   const row = await book(at(100), calendar);
   const sent: Mail[] = [];
-  const send = async (_owner: number, mail: Mail) => void sent.push(mail);
+  const send = async (mail: Mail) => void sent.push(mail);
   const run = (now: number) => sendReminders(db, send, now, 'https://kabumi.example');
 
   assert.equal(await run(at(70)), 0);

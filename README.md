@@ -40,11 +40,10 @@ onaylamadan önce isteği kişinin gönderdiğinden emin olun. Onay ve şirket e
 Google ayarlandıktan sonra takvimini bağlamayan kişiye randevu alınamaz.
 
 ## Hatırlatma, eşitleme, diğer takvimler
-- Google Cloud'da ayrıca **Gmail API** etkinleştirilmeli ve şu izinler eklenmelidir: `gmail.send`,
-  `calendar.calendarlist.readonly`. Daha önce bağlananlar panelden "İzinleri güncelle" demelidir.
-- Randevu alınınca ve ertelenince ziyaretçiye onay e-postası gider (katılım linki ve takvime ekleme bağlantılarıyla).
-  `SMTP_USER` ve `SMTP_PASS` ayarlıysa o adresten gider (iptal dahil) ve Google ayrıca davet atmaz; değilse takvim
-  sahibinin Gmail adresi kullanılır. Görüşmeden 1 gün ve 30 dakika önce hatırlatılır. Randevu o süreden kısa zaman kala
+- Google Cloud'da şu izin de eklenmelidir: `calendar.calendarlist.readonly`. Daha önce bağlananlar panelden "İzinleri güncelle" demelidir.
+- Randevu alınınca, ertelenince ve iptal edilince ziyaretçiye `randevu@kabumi.co` kutusundan e-posta gider (katılım
+  linki ve takvime ekleme bağlantılarıyla). Bunun için `SMTP_PASS` gerekir; yoksa e-posta gönderilmez. Google ve takvim
+  sahibinin kişisel adresi ziyaretçiye e-posta atmaz. Görüşmeden 1 gün ve 30 dakika önce hatırlatılır. Randevu o süreden kısa zaman kala
   alındıysa o hatırlatma atlanır. Takvim sahibine Google'ın kendi hatırlatması kurulur.
 - Google'da silinen randevu iptal edilir, taşınanın saati güncellenir.
 - Dolu saat için birincil takvime ek olarak, Google'da işaretli ve yazma yetkiniz olan takvimlere bakılır.
