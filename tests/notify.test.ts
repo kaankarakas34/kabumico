@@ -19,6 +19,8 @@ const row = {
 test('onay e-postasında katılım ve takvime ekleme bağlantıları vardır', () => {
   const mail = bookingMail(row, 'https://kabumi.co', 'confirmed');
   assert.match(mail.subject, /17 Aralık 2026 Perşembe 11:30/);
+  assert.equal(mail.fromName, 'E4N');
+  assert.ok(!bookingMail(row, 'https://kabumi.co', 'cancelled').text.includes(row.meet_url));
   for (const part of [row.meet_url, 'calendar.google.com/calendar/render', `/randevu/${row.token}/ics`, 'Kaan']) {
     assert.ok(mail.text.includes(part), part);
   }

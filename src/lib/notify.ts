@@ -1,14 +1,16 @@
-// Ziyaretçiye giden bildirimler: takvim sahibinin Gmail'inden e-posta.
+// Ziyaretçiye giden bildirim e-postaları (gönderici: mailer.ts).
 // Bildirim hatası randevuyu hiçbir zaman bozmaz.
 import type { Db } from './db.ts';
-import { appUrl, googleConfigured, MAIL_SCOPE, sendMail, type Mail } from './google.ts';
+import { appUrl, googleConfigured, MAIL_SCOPE, type Mail } from './google.ts';
+import { sendBookingMail, smtpConfigured } from './mailer.ts';
 import { googleCalendarUrl, type CalendarEntry } from './calendarLinks.ts';
 
-export type Notice = 'confirmed' | 'moved' | 'day' | 'soon';
+export type Notice = 'confirmed' | 'moved' | 'cancelled' | 'day' | 'soon';
 
 const NOTICE = {
   confirmed: { subject: 'Randevunuz alındı', intro: (c: string) => `${c} görüşmeniz kaydedildi.` },
   moved: { subject: 'Randevunuzun saati değişti', intro: (c: string) => `${c} görüşmeniz yeni saate alındı.` },
+  cancelled: { subject: 'Randevunuz iptal edildi', intro: (c: string) => `${c} görüşmeniz iptal edildi.` },
   day: { subject: 'Hatırlatma', intro: (c: string) => `${c} ile görüşmenizi hatırlatırız.` },
   soon: { subject: 'Görüşmeniz birazdan', intro: (c: string) => `${c} ile görüşmeniz yaklaşık yarım saat sonra.` },
 } as const;
@@ -43,6 +45,10 @@ export function bookingMail(row: any, base: string, notice: Notice): Mail {
     `${date}, saat ${clock} (${timeZone})`,
   ];
   if (row.host_names) lines.push(`Görüşeceğiniz kişi: ${row.host_names}`);
+  if (notice === 'cancelled') {
+    lines.push('', row.company_name);
+    return mailFor(row, notice, date, clock, lines);
+  }
   if (row.meet_url) lines.push('', 'Görüşme saatinde bu linkten katılacaksınız (Google Meet):', row.meet_url);
   else if (row.location_detail) lines.push('', row.location_detail);
   if (notice === 'confirmed' || notice === 'moved') {
@@ -51,13 +57,20 @@ export function bookingMail(row: any, base: string, notice: Notice): Mail {
   }
   if (manageUrl(row, base)) lines.push('', 'Ertelemek veya iptal etmek için:', manageUrl(row, base));
   lines.push('', row.company_name);
-  return { to: row.guest_email, subject: `${NOTICE[notice].subject}: ${row.company_name}, ${date} ${clock}`, text: lines.join('\n') };
+  return mailFor(row, notice, date, clock, lines);
 }
+
+const mailFor = (row: any, notice: Notice, date: string, clock: string, lines: string[]): Mail => ({
+  to: row.guest_email,
+  fromName: row.company_name,
+  subject: `${NOTICE[notice].subject}: ${row.company_name}, ${date} ${clock}`,
+  text: lines.join('\n'),
+});
 
 /** Testlerde gerçek ağ yerine bunlar değiştirilir. */
 export const channels = {
-  mailReady: googleConfigured,
-  mail: sendMail,
+  mailReady: () => smtpConfigured() || googleConfigured(),
+  mail: sendBookingMail,
 };
 
 /** Randevu alındığında veya ertelendiğinde. E-posta gittiyse true. */
@@ -72,7 +85,9 @@ export async function notifyBooking(db: Db, bookingId: number, notice: Notice, b
         WHERE b.id = $1`,
       [bookingId],
     );
-    if (!channels.mailReady() || !row?.guest_email || row.broken || !row.scopes?.includes(MAIL_SCOPE)) return false;
+    if (!channels.mailReady() || !row?.guest_email) return false;
+    // SMTP yoksa takvim sahibinin Gmail izni gerekir; iptal e-postasını o durumda Google kendisi atar.
+    if (!smtpConfigured() && (notice === 'cancelled' || row.broken || !row.scopes?.includes(MAIL_SCOPE))) return false;
     await channels.mail(db, row.google_owner_id, bookingMail(row, base, notice));
     return true;
   } catch (error) {

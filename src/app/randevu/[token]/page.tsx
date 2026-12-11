@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { CalendarClock, Check, Video, X } from 'lucide-react';
 import { Button, button, Card } from '../../../components/ui.tsx';
 import { Booked } from '../../../components/client.tsx';
+import { smtpConfigured } from '../../../lib/mailer.ts';
 import { googleCalendarUrl, outlookCalendarUrl, yahooCalendarUrl } from '../../../lib/calendarLinks.ts';
 import { getDb } from '../../../lib/db.ts';
 import { BookingError, cancelBooking, effectiveMode, listSlots, rescheduleBooking, type EventType } from '../../../lib/booking.ts';
@@ -130,7 +131,8 @@ export default async function ManagePage(props: {
   // Katıl düğmesi görüşmeye 15 dakika kala açılır; öncesinde link saatiyle birlikte gösterilir.
   const live = upcoming ? starts.getTime() - Date.now() <= 15 * 60_000 : Date.now() < new Date(booking.ends_at).getTime();
   const joinable = booking.status === 'confirmed' && Boolean(booking.meet_url) && Date.now() < new Date(booking.ends_at).getTime();
-  const mailed = query.posta === '1' || Boolean(booking.google_event_id);
+  // SMTP yokken Google ayrıca davet e-postası atar.
+  const mailed = query.posta === '1' || (!smtpConfigured() && Boolean(booking.google_event_id));
 
   const entry = { ...booking, title: `${booking.company_name}: ${type.name}`, location_detail: type.location_detail };
 

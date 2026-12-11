@@ -2,8 +2,9 @@
 // Sürekli açık sunucuda src/instrumentation.ts başlatır; Vercel'de /api/cron adresi tetikler.
 import { getDb, type Db } from './db.ts';
 import { deliverWebhooks, queueWebhook } from './webhooks.ts';
-import { appUrl, getEvent, googleConfigured, MAIL_SCOPE, sendMail, type Mail, type RemoteEvent } from './google.ts';
-import { bookingMail, NOTICE_COLUMNS } from './notify.ts';
+import { appUrl, getEvent, googleConfigured, MAIL_SCOPE, type Mail, type RemoteEvent } from './google.ts';
+import { bookingMail, NOTICE_COLUMNS, notifyBooking } from './notify.ts';
+import { sendBookingMail, smtpConfigured } from './mailer.ts';
 
 const HOUR = 3_600_000;
 
@@ -37,6 +38,8 @@ export async function syncBookings(db: Db, fetchEvent: (ownerId: number, eventId
         await query('UPDATE booking_hosts SET active = false WHERE booking_id = $1', [row.id]);
         await queueWebhook(query, row.id, 'booking.cancelled');
       });
+      // Google davet atmıyorsa takvimden silinen randevuyu ziyaretçiye biz haber veririz.
+      if (smtpConfigured()) await notifyBooking(db, row.id, 'cancelled');
       changed++;
       continue;
     }
@@ -65,6 +68,7 @@ export async function syncBookings(db: Db, fetchEvent: (ownerId: number, eventId
       if ((error as { code?: string }).code !== '23P01') throw error;
       await move(false);
     }
+    if (smtpConfigured()) await notifyBooking(db, row.id, 'moved');
     changed++;
   }
   return changed;
@@ -77,7 +81,7 @@ const REMINDERS = [
   { column: 'reminded_hour_at', notice: 'soon', before: HOUR / 2, notUnder: 0 },
 ] as const;
 
-/** Görüşmeden 1 gün ve yarım saat önce, takvim sahibinin Google hesabından ziyaretçiye e-posta. */
+/** Görüşmeden 1 gün ve yarım saat önce ziyaretçiye e-posta. */
 export async function sendReminders(
   db: Db,
   send: (ownerId: number, mail: Mail) => Promise<void>,
@@ -91,12 +95,12 @@ export async function sendReminders(
          FROM bookings b
          JOIN event_types t ON t.id = b.event_type_id
          JOIN companies co ON co.id = b.company_id
-         JOIN calendar_connections c ON c.user_id = b.google_owner_id AND NOT c.broken
+         LEFT JOIN calendar_connections c ON c.user_id = b.google_owner_id AND NOT c.broken
           AND position($4 in c.scopes) > 0
-        WHERE b.status = 'confirmed' AND b.guest_email <> '' AND b.${column} IS NULL
+        WHERE ($5::boolean OR c.user_id IS NOT NULL) AND b.status = 'confirmed' AND b.guest_email <> '' AND b.${column} IS NULL
           AND b.starts_at > $1 AND b.starts_at <= $2
           AND b.created_at <= b.starts_at - make_interval(secs => $3)`,
-      [new Date(now + notUnder), new Date(now + before), before / 1000, MAIL_SCOPE],
+      [new Date(now + notUnder), new Date(now + before), before / 1000, MAIL_SCOPE, smtpConfigured()],
     );
     for (const row of rows) {
       // Önce işaretlenir: iki çalışma üst üste binse de e-posta bir kez gider.
@@ -127,9 +131,9 @@ export async function runJobs() {
     const db = await getDb();
     // Webhook'lar Google'a bağlı değildir; Google kapalı olsa da bekleyenler gider.
     const webhooks = await deliverWebhooks(db);
-    if (!googleConfigured()) return { skipped: true, webhooks };
-    const changed = await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId));
-    const sent = await sendReminders(db, (ownerId, mail) => sendMail(db, ownerId, mail));
+    if (!googleConfigured() && !smtpConfigured()) return { skipped: true, webhooks };
+    const changed = googleConfigured() ? await syncBookings(db, (ownerId, eventId) => getEvent(db, ownerId, eventId)) : 0;
+    const sent = await sendReminders(db, (ownerId, mail) => sendBookingMail(db, ownerId, mail));
     return { skipped: false, changed, sent, webhooks };
   } finally {
     store.__jobsBusy = false;

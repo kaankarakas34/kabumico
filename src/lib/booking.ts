@@ -377,6 +377,7 @@ export async function cancelBooking(db: Db, calendar: CalendarPort | null, booki
       .catch((error) => console.error('Takvimden silinemedi:', error.message));
   }
   await flushWebhooks(db);
+  await notifyBooking(db, bookingId, 'cancelled');
 }
 
 /** Erteleme aynı kişilerle yapılır. */

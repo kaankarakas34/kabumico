@@ -2,6 +2,10 @@ import type { Db } from './db.ts';
 import { decrypt } from './crypto.ts';
 import type { Interval } from './slots.ts';
 
+// Kurumsal SMTP ayarlıysa ziyaretçiye e-postayı uygulama atar; Google'ın takvim sahibinin adresinden davet
+// göndermesi kapatılır.
+const guestUpdates = () => (process.env.SMTP_USER && process.env.SMTP_PASS ? 'none' : 'all');
+
 export const googleConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 export const appUrl = () => (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 const redirectUri = () => `${appUrl()}/api/google/callback`;
@@ -122,7 +126,7 @@ export async function getEvent(db: Db, userId: number, eventId: string): Promise
   return { start: Date.parse(event.start.dateTime), end: Date.parse(event.end.dateTime), meetUrl: event.hangoutLink ?? null };
 }
 
-export type Mail = { to: string; subject: string; text: string };
+export type Mail = { to: string; subject: string; text: string; fromName?: string };
 
 /** Bağlı Google hesabından e-posta gönderir (Gmail API). */
 export async function sendMail(db: Db, userId: number, mail: Mail) {
@@ -162,7 +166,7 @@ export async function insertEvent(db: Db, userId: number, event: CalendarEvent) 
   const json: any = await calendarApi(
     token,
     'POST',
-    '/calendars/primary/events?sendUpdates=all&conferenceDataVersion=1',
+    `/calendars/primary/events?sendUpdates=${guestUpdates()}&conferenceDataVersion=1`,
     {
       summary: event.summary,
       description: event.description,
@@ -182,7 +186,7 @@ export async function insertEvent(db: Db, userId: number, event: CalendarEvent) 
 
 export async function moveEvent(db: Db, userId: number, eventId: string, start: Date, end: Date) {
   const token = await accessToken(db, userId);
-  await calendarApi(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`, {
+  await calendarApi(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=${guestUpdates()}`, {
     start: { dateTime: start.toISOString() },
     end: { dateTime: end.toISOString() },
   });
@@ -190,5 +194,5 @@ export async function moveEvent(db: Db, userId: number, eventId: string, start: 
 
 export async function deleteEvent(db: Db, userId: number, eventId: string) {
   const token = await accessToken(db, userId);
-  await calendarApi(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`);
+  await calendarApi(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=${guestUpdates()}`);
 }
