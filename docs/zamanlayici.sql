@@ -12,6 +12,8 @@ select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
 where not exists (select 1 from public.cron_keys);
 
 select cron.schedule('kabumi-isler', '* * * * *', $$
+  -- Çalışma kayıtları birikip ücretsiz veritabanını doldurmasın.
+  delete from cron.job_run_details where end_time < now() - interval '7 days';
   select net.http_get(
     url := 'https://kabumi.co/api/cron',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select key from public.cron_keys limit 1)),
